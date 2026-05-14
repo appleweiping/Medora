@@ -21,6 +21,7 @@
     "web:build": "npm --workspace @medora/web run build",
     "web:dev": "npm --workspace @medora/web run dev",
     "web:typecheck": "npm --workspace @medora/web run typecheck",
+    "web:validate-e2e": "tsx apps/web/scripts/validate-e2e-flow.ts",
     "web:validate-data": "tsx apps/web/scripts/validate-ui-data.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "tsc --noEmit -p tsconfig.json"

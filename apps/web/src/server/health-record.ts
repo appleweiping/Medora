@@ -48,7 +48,14 @@ export async function getProfilePageData() {
     return null;
   }
 
-  const [conditions, medications, symptoms, extractedFacts, metrics] = await Promise.all([
+  const reviewableStatuses = ["ai_extracted", "low_confidence", "needs_user_confirmation"];
+  const reviewedStatuses = [
+    "user_confirmed",
+    "user_corrected",
+    "user_rejected",
+    "clinician_confirmed",
+  ];
+  const [conditions, medications, symptoms, extractedFacts, reviewedFacts, metrics] = await Promise.all([
     prisma.condition.findMany({
       where: { patientId: patient.id },
       orderBy: { createdAt: "desc" },
@@ -66,10 +73,20 @@ export async function getProfilePageData() {
       where: {
         patientId: patient.id,
         confirmationStatus: {
-          in: ["ai_extracted", "low_confidence", "needs_user_confirmation"],
+          in: reviewableStatuses,
         },
       },
       orderBy: { createdAt: "desc" },
+      take: 12,
+    }),
+    prisma.extractedFact.findMany({
+      where: {
+        patientId: patient.id,
+        confirmationStatus: {
+          in: reviewedStatuses,
+        },
+      },
+      orderBy: { updatedAt: "desc" },
       take: 12,
     }),
     prisma.healthMetric.findMany({
@@ -85,6 +102,7 @@ export async function getProfilePageData() {
     medications,
     symptoms,
     extractedFacts,
+    reviewedFacts,
     metrics,
   };
 }

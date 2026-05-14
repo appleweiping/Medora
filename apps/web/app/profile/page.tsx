@@ -6,6 +6,11 @@ import {
   Section,
   StatusBadge,
 } from "../../src/components/ui";
+import {
+  confirmExtractedFactAction,
+  correctExtractedFactAction,
+  rejectExtractedFactAction,
+} from "../../src/server/actions";
 import { formatNumber, getProfilePageData } from "../../src/server/health-record";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +22,19 @@ export default async function ProfilePage() {
     return <EmptyState>No patient profile records were found.</EmptyState>;
   }
 
-  const { patient, medications, conditions, symptoms, extractedFacts, metrics } = data;
+  const { patient, medications, conditions, symptoms, extractedFacts, reviewedFacts, metrics } = data;
+  const confirmedMedications = medications.filter((medication) =>
+    medication.confirmationStatus.includes("confirmed")
+  );
+  const unconfirmedMedications = medications.filter(
+    (medication) => !medication.confirmationStatus.includes("confirmed")
+  );
+  const confirmedConditions = conditions.filter((condition) =>
+    condition.confirmationStatus.includes("confirmed")
+  );
+  const unconfirmedConditions = conditions.filter(
+    (condition) => !condition.confirmationStatus.includes("confirmed")
+  );
 
   return (
     <>
@@ -39,58 +56,77 @@ export default async function ProfilePage() {
       </Section>
 
       <div className="split-grid">
-        <Section title="Current Medications">
-          {medications.length === 0 ? (
-            <EmptyState>No medication records yet.</EmptyState>
+        <Section title="Confirmed Medications">
+          {confirmedMedications.length === 0 ? (
+            <EmptyState>No confirmed medication records yet.</EmptyState>
           ) : (
             <div className="record-list">
-              {medications.map((medication) => (
-                <article className="record" key={medication.id}>
-                  <div className="record-header">
-                    <div className="record-title">
-                      <h3>{medication.name}</h3>
-                      <p className="muted">
-                        {[medication.dose, medication.unit, medication.frequency]
-                          .filter(Boolean)
-                          .join(" ")}
-                      </p>
-                    </div>
-                    <StatusBadge
-                      value={medication.confirmationStatus}
-                      tone={
-                        medication.confirmationStatus.includes("confirmed")
-                          ? "success"
-                          : "warning"
-                      }
-                    />
-                  </div>
-                  <div className="meta-row">
-                    <StatusBadge value={medication.status} tone="info" />
-                    <span className="muted">
-                      Confidence {formatPercent(medication.confidence)}
-                    </span>
-                  </div>
-                </article>
+              {confirmedMedications.map((medication) => (
+                <MedicationRecord key={medication.id} medication={medication} />
               ))}
             </div>
           )}
         </Section>
 
-        <Section title="Known Conditions">
+        <Section title="Unconfirmed Medications">
+          {unconfirmedMedications.length === 0 ? (
+            <EmptyState>No unconfirmed medication records.</EmptyState>
+          ) : (
+            <div className="record-list">
+              {unconfirmedMedications.map((medication) => (
+                <MedicationRecord key={medication.id} medication={medication} />
+              ))}
+            </div>
+          )}
+        </Section>
+      </div>
+
+      <div className="split-grid">
+        <Section title="Confirmed Conditions">
+          {confirmedConditions.length === 0 ? (
+            <EmptyState>No confirmed condition records yet.</EmptyState>
+          ) : (
+            <div className="record-list">
+              {confirmedConditions.map((condition) => (
+                <ConditionRecord key={condition.id} condition={condition} tone="success" />
+              ))}
+            </div>
+          )}
+        </Section>
+
+        <Section title="Unconfirmed Conditions">
+          {unconfirmedConditions.length === 0 ? (
+            <EmptyState>No unconfirmed condition records.</EmptyState>
+          ) : (
+            <div className="record-list">
+              {unconfirmedConditions.map((condition) => (
+                <ConditionRecord key={condition.id} condition={condition} tone="warning" />
+              ))}
+            </div>
+          )}
+        </Section>
+      </div>
+
+      <div className="split-grid">
+        <Section title="All Medication Records">
+          {medications.length === 0 ? (
+            <EmptyState>No medication records yet.</EmptyState>
+          ) : (
+            <div className="record-list">
+              {medications.map((medication) => (
+                <MedicationRecord key={medication.id} medication={medication} />
+              ))}
+            </div>
+          )}
+        </Section>
+
+        <Section title="All Condition Records">
           {conditions.length === 0 ? (
             <EmptyState>No condition records yet.</EmptyState>
           ) : (
             <div className="record-list">
               {conditions.map((condition) => (
-                <article className="record" key={condition.id}>
-                  <div className="record-header">
-                    <div className="record-title">
-                      <h3>{condition.name}</h3>
-                      <p className="muted">{humanize(condition.status)}</p>
-                    </div>
-                    <StatusBadge value={condition.confirmationStatus} tone="warning" />
-                  </div>
-                </article>
+                <ConditionRecord key={condition.id} condition={condition} tone="warning" />
               ))}
             </div>
           )}
@@ -115,7 +151,7 @@ export default async function ProfilePage() {
         )}
       </Section>
 
-      <Section title="Symptoms And Unconfirmed Facts">
+      <Section title="Symptoms And Reviewable Facts">
         <div className="split-grid">
           <div className="record-list">
             {symptoms.map((symptom) => (
@@ -135,7 +171,30 @@ export default async function ProfilePage() {
               <article className="record" key={fact.id}>
                 <h3>{humanize(fact.factType)}</h3>
                 <p className="muted">{fact.rawText ?? "Structured fact"}</p>
-                <StatusBadge value={fact.confirmationStatus} tone="warning" />
+                <div className="badge-row">
+                  <StatusBadge value={fact.confirmationStatus} tone="warning" />
+                  <span className="muted">Confidence {formatPercent(fact.confidence)}</span>
+                </div>
+                <div className="meta-row" style={{ marginTop: 10 }}>
+                  <form action={confirmExtractedFactAction}>
+                    <input type="hidden" name="factId" value={fact.id} />
+                    <button type="submit">Confirm</button>
+                  </form>
+                  <form action={rejectExtractedFactAction}>
+                    <input type="hidden" name="factId" value={fact.id} />
+                    <button type="submit">Reject</button>
+                  </form>
+                </div>
+                <form action={correctExtractedFactAction} className="meta-row" style={{ marginTop: 8 }}>
+                  <input type="hidden" name="factId" value={fact.id} />
+                  <input
+                    name="correctedText"
+                    type="text"
+                    placeholder="Corrected value"
+                    style={{ minHeight: 36, padding: 6, flex: "1 1 180px" }}
+                  />
+                  <button type="submit">Correct</button>
+                </form>
               </article>
             ))}
             {extractedFacts.length === 0 ? (
@@ -144,6 +203,95 @@ export default async function ProfilePage() {
           </div>
         </div>
       </Section>
+
+      <Section title="Reviewed Facts">
+        {reviewedFacts.length === 0 ? (
+          <EmptyState>No reviewed extracted facts yet.</EmptyState>
+        ) : (
+          <div className="record-list">
+            {reviewedFacts.map((fact) => (
+              <article className="record" key={fact.id}>
+                <div className="record-header">
+                  <div className="record-title">
+                    <h3>{humanize(fact.factType)}</h3>
+                    <p className="muted">{fact.rawText ?? "Structured fact"}</p>
+                  </div>
+                  <StatusBadge
+                    value={fact.confirmationStatus}
+                    tone={fact.confirmationStatus === "user_rejected" ? "danger" : "success"}
+                  />
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </Section>
     </>
+  );
+}
+
+type MedicationRecordProps = {
+  medication: {
+    id: string;
+    name: string;
+    dose: string | null;
+    unit: string | null;
+    frequency: string | null;
+    confirmationStatus: string;
+    status: string;
+    confidence: number | null;
+  };
+};
+
+function MedicationRecord({ medication }: MedicationRecordProps) {
+  return (
+    <article className="record" key={medication.id}>
+      <div className="record-header">
+        <div className="record-title">
+          <h3>{medication.name}</h3>
+          <p className="muted">
+            {[medication.dose, medication.unit, medication.frequency]
+              .filter(Boolean)
+              .join(" ")}
+          </p>
+        </div>
+        <StatusBadge
+          value={medication.confirmationStatus}
+          tone={
+            medication.confirmationStatus.includes("confirmed")
+              ? "success"
+              : "warning"
+          }
+        />
+      </div>
+      <div className="meta-row">
+        <StatusBadge value={medication.status} tone="info" />
+        <span className="muted">Confidence {formatPercent(medication.confidence)}</span>
+      </div>
+    </article>
+  );
+}
+
+type ConditionRecordProps = {
+  condition: {
+    id: string;
+    name: string;
+    status: string;
+    confirmationStatus: string;
+  };
+  tone: "success" | "warning";
+};
+
+function ConditionRecord({ condition, tone }: ConditionRecordProps) {
+  return (
+    <article className="record" key={condition.id}>
+      <div className="record-header">
+        <div className="record-title">
+          <h3>{condition.name}</h3>
+          <p className="muted">{humanize(condition.status)}</p>
+        </div>
+        <StatusBadge value={condition.confirmationStatus} tone={tone} />
+      </div>
+    </article>
   );
 }

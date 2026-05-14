@@ -6,6 +6,7 @@ import {
   SourceList,
   StatusBadge,
 } from "../../src/components/ui";
+import { generateDoctorSummaryAction } from "../../src/server/actions";
 import { getDoctorSummaryPageData, parseJsonArray } from "../../src/server/health-record";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +26,14 @@ export default async function DoctorSummaryPage() {
           title="No Summary Yet"
           description={data.patient.displayName}
         />
+        <Section title="Generate Summary">
+          <form action={generateDoctorSummaryAction} className="record meta-row">
+            <button type="submit">Generate doctor summary</button>
+            <span className="muted">
+              Uses stored records through the doctor summary workflow.
+            </span>
+          </form>
+        </Section>
         <EmptyState>No safety-reviewed doctor summary is available.</EmptyState>
       </>
     );
@@ -39,6 +48,13 @@ export default async function DoctorSummaryPage() {
         title={data.summary.title}
         description={summary.oneLineReasonForVisit ?? data.summary.purpose ?? undefined}
       />
+
+      <Section title="Refresh Summary">
+        <form action={generateDoctorSummaryAction} className="record meta-row">
+          <button type="submit">Generate refreshed summary</button>
+          <span className="muted">Creates a new persisted, safety-reviewed summary.</span>
+        </form>
+      </Section>
 
       <div className="summary-grid">
         <div className="record-list">

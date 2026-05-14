@@ -5,9 +5,21 @@ import {
   Section,
   StatusBadge,
 } from "../../src/components/ui";
+import { createTextNoteAction } from "../../src/server/actions";
 import { getInboxPageData, parseJsonArray } from "../../src/server/health-record";
 
 export const dynamic = "force-dynamic";
+
+const sampleGlucoseTextNote = [
+  "Date range: May 1-May 14",
+  "Average glucose: 156 mg/dL",
+  "Time in range: 68%",
+  "Time above range: 28%",
+  "Time below range: 4%",
+  "Pattern: glucose often elevated after dinner and overnight.",
+  "Medication label appears to mention Metformin 500mg twice daily.",
+  "User reports feeling tired after dinner on several days.",
+].join("\n");
 
 export default async function InboxPage() {
   const data = await getInboxPageData();
@@ -23,6 +35,36 @@ export default async function InboxPage() {
         title="Documents"
         description={`${data.documents.length} document records for ${data.patient.displayName}`}
       />
+
+      <Section title="Create Text Note">
+        <form action={createTextNoteAction} className="record record-list">
+          <label className="record-title">
+            <strong>Title</strong>
+            <input
+              name="title"
+              type="text"
+              defaultValue="Glucose text note"
+              style={{ width: "100%", minHeight: 40, padding: 8 }}
+            />
+          </label>
+          <label className="record-title">
+            <strong>Note</strong>
+            <textarea
+              name="text"
+              required
+              defaultValue={sampleGlucoseTextNote}
+              rows={9}
+              style={{ width: "100%", padding: 8, resize: "vertical" }}
+            />
+          </label>
+          <div className="meta-row">
+            <button type="submit">Process text note</button>
+            <span className="muted">
+              Creates real records, runs workflows, and refreshes the timeline.
+            </span>
+          </div>
+        </form>
+      </Section>
 
       <Section title="Document Queue">
         {data.documents.length === 0 ? (
