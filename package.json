@@ -1,0 +1,34 @@
+{
+  "name": "medora",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI-native personal health record and healthcare workflow system.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "npm@10.9.4",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "db:generate": "prisma generate --schema packages/db/prisma/schema.prisma",
+    "db:migrate": "tsx packages/db/prisma/run-migrations.ts",
+    "db:seed": "tsx packages/db/seed/seed.ts",
+    "db:validate-ingestion": "tsx packages/db/scripts/validate-ingestion.ts",
+    "ai:validate-initial-workflows": "tsx packages/ai/scripts/validate-initial-workflows.ts",
+    "ai:validate-provider-config": "tsx packages/ai/scripts/validate-provider-config.ts",
+    "ai:validate-workflow": "tsx packages/ai/scripts/validate-workflow-run.ts",
+    "web:build": "npm --workspace @medora/web run build",
+    "web:dev": "npm --workspace @medora/web run dev",
+    "web:typecheck": "npm --workspace @medora/web run typecheck",
+    "web:validate-data": "tsx apps/web/scripts/validate-ui-data.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^24.9.1",
+    "prisma": "^6.18.0",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}

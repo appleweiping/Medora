@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "jsx": "preserve",
+    "strict": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "baseUrl": ".",
+    "paths": {
+      "@medora/ai": ["packages/ai/index.ts"],
+      "@medora/core": ["packages/core/index.ts"],
+      "@medora/db": ["packages/db/index.ts"],
+      "@medora/shared": ["packages/shared/index.ts"]
+    }
+  }
+}

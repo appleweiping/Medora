@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+.turbo/
+.next/
+*.tsbuildinfo
+*.log
+*.zip
+packages/db/prisma/dev.db
+packages/db/prisma/dev.db-journal
+packages/db/prisma/dev.db-shm
+packages/db/prisma/dev.db-wal
+packages/db/.local-storage/
+.env
+.env.*
+!.env.example
