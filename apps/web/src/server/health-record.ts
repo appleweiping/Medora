@@ -1,6 +1,18 @@
+import {
+  AlphaRecordService,
+  activeHealthDocumentWhere,
+  displayableDoctorSummaryWhere,
+  displayableInsightWhere,
+  highRiskDoctorSummaryWhere,
+  highRiskInsightWhere,
+  normalTimelineWhere,
+} from "../../../../packages/db/services/alpha-record-service";
 import { prisma } from "../../../../packages/db/client/index";
-
-const demoEmail = "demo.patient@medora.local";
+import {
+  getCurrentAlphaSession,
+  requireCurrentAlphaPatient,
+  requireCurrentAlphaSession,
+} from "./alpha-auth";
 
 export type JsonRecord = Record<string, unknown>;
 
@@ -12,32 +24,33 @@ export type SourceReferenceView = {
   quote?: string | null;
 };
 
-export async function getCurrentPatient() {
-  const seededPatient = await prisma.patientProfile.findFirst({
-    where: {
-      user: {
-        email: demoEmail,
-      },
-    },
-    include: {
-      user: true,
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
-  });
+export type UserFeedbackView = {
+  id: string;
+  state: string;
+  comment?: string | null;
+  createdAt: Date;
+};
 
-  if (seededPatient) {
-    return seededPatient;
+export async function getCurrentPatient() {
+  const session = await getCurrentAlphaSession();
+
+  if (!session) {
+    await redirectToAlphaAccess();
+    return null;
+  }
+
+  if (!session.patient) {
+    return null;
   }
 
   return prisma.patientProfile.findFirst({
-    include: {
-      user: true,
+    where: {
+      id: session.patient.id,
+      userId: session.user.id,
+      archivedAt: null,
+      state: { not: "archived" },
     },
-    orderBy: {
-      createdAt: "desc",
-    },
+    include: { user: true },
   });
 }
 
@@ -95,15 +108,35 @@ export async function getProfilePageData() {
       take: 8,
     }),
   ]);
+  const [extractedFactFeedback, metricFeedback] = await Promise.all([
+    getLatestFeedbackMap(
+      patient.id,
+      patient.userId,
+      "extracted_fact",
+      extractedFacts.map((fact) => fact.id)
+    ),
+    getLatestFeedbackMap(
+      patient.id,
+      patient.userId,
+      "health_metric",
+      metrics.map((metric) => metric.id)
+    ),
+  ]);
 
   return {
     patient,
     conditions,
     medications,
     symptoms,
-    extractedFacts,
+    extractedFacts: extractedFacts.map((fact) => ({
+      ...fact,
+      feedback: extractedFactFeedback.get(fact.id) ?? null,
+    })),
     reviewedFacts,
-    metrics,
+    metrics: metrics.map((metric) => ({
+      ...metric,
+      feedback: metricFeedback.get(metric.id) ?? null,
+    })),
   };
 }
 
@@ -115,7 +148,7 @@ export async function getInboxPageData() {
   }
 
   const documents = await prisma.healthDocument.findMany({
-    where: { patientId: patient.id },
+    where: activeHealthDocumentWhere(patient.id),
     include: {
       fileObject: true,
       parsingJobs: {
@@ -146,7 +179,7 @@ export async function getTimelinePageData() {
 
   const [timelineEvents, metrics, insights, summaries] = await Promise.all([
     prisma.timelineEvent.findMany({
-      where: { patientId: patient.id },
+      where: normalTimelineWhere(patient.id),
       orderBy: { occurredAt: "desc" },
     }),
     prisma.healthMetric.findMany({
@@ -155,19 +188,12 @@ export async function getTimelinePageData() {
       take: 16,
     }),
     prisma.insight.findMany({
-      where: {
-        patientId: patient.id,
-        safetyStatus: { in: ["allowed", "rewritten"] },
-        state: { not: "blocked" },
-      },
+      where: displayableInsightWhere(patient.id),
       orderBy: { createdAt: "desc" },
       take: 8,
     }),
     prisma.doctorSummary.findMany({
-      where: {
-        patientId: patient.id,
-        safetyStatus: { in: ["allowed", "rewritten"] },
-      },
+      where: displayableDoctorSummaryWhere(patient.id),
       orderBy: { createdAt: "desc" },
       take: 4,
     }),
@@ -190,16 +216,12 @@ export async function getInsightsPageData() {
   }
 
   const insights = await prisma.insight.findMany({
-    where: {
-      patientId: patient.id,
-      safetyStatus: { in: ["allowed", "rewritten"] },
-      state: { not: "blocked" },
-    },
+    where: displayableInsightWhere(patient.id),
     orderBy: { createdAt: "desc" },
   });
 
   const insightIds = insights.map((insight) => insight.id);
-  const [sourceReferences, safetyReviews] = await Promise.all([
+  const [sourceReferences, safetyReviews, feedback, withheldOutputCount] = await Promise.all([
     prisma.sourceReference.findMany({
       where: {
         patientId: patient.id,
@@ -216,12 +238,15 @@ export async function getInsightsPageData() {
       },
       orderBy: { createdAt: "desc" },
     }),
+    getLatestFeedbackMap(patient.id, patient.userId, "insight", insightIds),
+    prisma.insight.count({ where: highRiskInsightWhere(patient.id) }),
   ]);
 
   const labels = await getSourceLabelMap(patient.id);
 
   return {
     patient,
+    withheldOutputCount,
     insights: insights.map((insight) => ({
       ...insight,
       details: parseJsonObject(insight.detailsJson),
@@ -232,6 +257,7 @@ export async function getInsightsPageData() {
       safetyReview: safetyReviews.find(
         (review) => review.reviewedOutputId === insight.id
       ),
+      feedback: feedback.get(insight.id) ?? null,
     })),
   };
 }
@@ -244,11 +270,11 @@ export async function getDoctorSummaryPageData() {
   }
 
   const summary = await prisma.doctorSummary.findFirst({
-    where: {
-      patientId: patient.id,
-      safetyStatus: { in: ["allowed", "rewritten"] },
-    },
+    where: displayableDoctorSummaryWhere(patient.id),
     orderBy: { createdAt: "desc" },
+  });
+  const withheldOutputCount = await prisma.doctorSummary.count({
+    where: highRiskDoctorSummaryWhere(patient.id),
   });
 
   if (!summary) {
@@ -257,10 +283,12 @@ export async function getDoctorSummaryPageData() {
       summary: null,
       sourceReferences: [],
       safetyReview: null,
+      feedback: null,
+      withheldOutputCount,
     };
   }
 
-  const [sourceReferences, safetyReview] = await Promise.all([
+  const [sourceReferences, safetyReview, feedback] = await Promise.all([
     prisma.sourceReference.findMany({
       where: {
         patientId: patient.id,
@@ -277,6 +305,7 @@ export async function getDoctorSummaryPageData() {
       },
       orderBy: { createdAt: "desc" },
     }),
+    getLatestFeedbackMap(patient.id, patient.userId, "doctor_summary", [summary.id]),
   ]);
 
   const labels = await getSourceLabelMap(patient.id);
@@ -286,10 +315,92 @@ export async function getDoctorSummaryPageData() {
     summary: {
       ...summary,
       summary: parseDoctorSummary(summary.summaryJson),
+      feedback: feedback.get(summary.id) ?? null,
     },
     sourceReferences: withSourceLabels(sourceReferences, labels),
     safetyReview,
+    withheldOutputCount,
   };
+}
+
+export async function getSettingsPageData() {
+  const session = await requireCurrentAlphaSession();
+  const patient = await requireCurrentAlphaPatient();
+  const [recordCounts, highRiskInsights, highRiskDoctorSummaries, unsafeFeedback] =
+    await Promise.all([
+      new AlphaRecordService(prisma).countNormalDisplayRecords({
+        userId: session.user.id,
+        patientId: patient.id,
+      }),
+      prisma.insight.count({ where: highRiskInsightWhere(patient.id) }),
+      prisma.doctorSummary.count({ where: highRiskDoctorSummaryWhere(patient.id) }),
+      prisma.userFeedback.count({
+        where: { patientId: patient.id, userId: session.user.id, state: "unsafe" },
+      }),
+    ]);
+
+  return {
+    session,
+    patient,
+    recordCounts,
+    highRiskOutputCount: highRiskInsights + highRiskDoctorSummaries,
+    unsafeFeedbackCount: unsafeFeedback,
+  };
+}
+
+export async function exportCurrentHealthRecord() {
+  const session = await requireCurrentAlphaSession();
+  const patient = await requireCurrentAlphaPatient();
+
+  return new AlphaRecordService(prisma).exportPatientHealthRecord({
+    userId: session.user.id,
+    patientId: patient.id,
+  });
+}
+
+export async function deleteCurrentHealthRecord() {
+  const session = await requireCurrentAlphaSession();
+  const patient = await requireCurrentAlphaPatient();
+
+  return new AlphaRecordService(prisma).deletePatientHealthRecord({
+    userId: session.user.id,
+    patientId: patient.id,
+  });
+}
+
+async function getLatestFeedbackMap(
+  patientId: string,
+  userId: string | null | undefined,
+  feedbackTargetType: string,
+  feedbackTargetIds: string[]
+): Promise<Map<string, UserFeedbackView>> {
+  if (feedbackTargetIds.length === 0) {
+    return new Map();
+  }
+
+  const feedbackRows = await prisma.userFeedback.findMany({
+    where: {
+      patientId,
+      userId: userId ?? undefined,
+      feedbackTargetType,
+      feedbackTargetId: { in: feedbackTargetIds },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+  const map = new Map<string, UserFeedbackView>();
+  for (const feedback of feedbackRows) {
+    if (!map.has(feedback.feedbackTargetId)) {
+      map.set(feedback.feedbackTargetId, {
+        id: feedback.id,
+        state: feedback.state,
+        comment: feedback.comment,
+        createdAt: feedback.createdAt,
+      });
+    }
+  }
+
+  return map;
 }
 
 export async function getMvpValidationData() {
@@ -301,20 +412,13 @@ export async function getMvpValidationData() {
 
   const [documentCount, timelineCount, insightCount, doctorSummaryCount] =
     await Promise.all([
-      prisma.healthDocument.count({ where: { patientId: patient.id } }),
-      prisma.timelineEvent.count({ where: { patientId: patient.id } }),
+      prisma.healthDocument.count({ where: activeHealthDocumentWhere(patient.id) }),
+      prisma.timelineEvent.count({ where: normalTimelineWhere(patient.id) }),
       prisma.insight.count({
-        where: {
-          patientId: patient.id,
-          safetyStatus: { in: ["allowed", "rewritten"] },
-          state: { not: "blocked" },
-        },
+        where: displayableInsightWhere(patient.id),
       }),
       prisma.doctorSummary.count({
-        where: {
-          patientId: patient.id,
-          safetyStatus: { in: ["allowed", "rewritten"] },
-        },
+        where: displayableDoctorSummaryWhere(patient.id),
       }),
     ]);
 
@@ -385,11 +489,11 @@ export function parseDoctorSummary(value?: string | null): DoctorSummaryJson {
 
 async function getSourceLabelMap(patientId: string): Promise<Map<string, string>> {
   const [documents, metrics, medications, symptoms, timelineEvents] = await Promise.all([
-    prisma.healthDocument.findMany({ where: { patientId } }),
+    prisma.healthDocument.findMany({ where: activeHealthDocumentWhere(patientId) }),
     prisma.healthMetric.findMany({ where: { patientId } }),
     prisma.medication.findMany({ where: { patientId } }),
     prisma.symptomEntry.findMany({ where: { patientId } }),
-    prisma.timelineEvent.findMany({ where: { patientId } }),
+    prisma.timelineEvent.findMany({ where: normalTimelineWhere(patientId) }),
   ]);
 
   const labels = new Map<string, string>();
@@ -479,4 +583,10 @@ function asStringArray(value: unknown): string[] {
   return Array.isArray(value)
     ? value.filter((item): item is string => typeof item === "string")
     : [];
+}
+
+async function redirectToAlphaAccess(): Promise<never> {
+  const { redirect } = await import("next/navigation");
+  redirect("/alpha-access");
+  throw new Error("Redirect to alpha access did not complete.");
 }

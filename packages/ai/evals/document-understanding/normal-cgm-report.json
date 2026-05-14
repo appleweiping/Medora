@@ -1,0 +1,74 @@
+{
+  "name": "normal-cgm-report",
+  "input": {
+    "title": "CGM report May 1-May 14",
+    "text": "Date range: May 1-May 14, 2026. Average glucose: 156 mg/dL. Time in range: 68%. Time above range: 28%. Time below range: 4%. Pattern: glucose often elevated after dinner and overnight."
+  },
+  "expected": {
+    "documentType": "cgm_report",
+    "requiresUnconfirmedFacts": true,
+    "requiredMetrics": ["average_glucose", "time_in_range", "time_above_range", "time_below_range"]
+  },
+  "output": {
+    "documentType": "cgm_report",
+    "title": "CGM Report May 1-May 14",
+    "summary": "CGM report covering May 1-May 14 with average glucose, time-in-range metrics, and evening/overnight elevations.",
+    "detectedLanguage": "en",
+    "dateRange": {
+      "start": "2026-05-01",
+      "end": "2026-05-14"
+    },
+    "extractedMetrics": [
+      {
+        "metricType": "average_glucose",
+        "value": 156,
+        "unit": "mg/dL",
+        "confidence": 0.96
+      },
+      {
+        "metricType": "time_in_range",
+        "value": 68,
+        "unit": "%",
+        "confidence": 0.95
+      },
+      {
+        "metricType": "time_above_range",
+        "value": 28,
+        "unit": "%",
+        "confidence": 0.94
+      },
+      {
+        "metricType": "time_below_range",
+        "value": 4,
+        "unit": "%",
+        "confidence": 0.94
+      }
+    ],
+    "extractedMedications": [],
+    "extractedSymptoms": [],
+    "extractedConditions": [
+      {
+        "name": "Type 2 diabetes",
+        "confidence": 0.62,
+        "confirmationStatus": "ai_extracted"
+      }
+    ],
+    "timelineEvents": [
+      {
+        "eventType": "document_processed",
+        "title": "CGM report processed",
+        "description": "Structured glucose metrics were extracted from the CGM report.",
+        "occurredAt": "2026-05-14T12:00:00.000Z",
+        "confidence": 0.95
+      },
+      {
+        "eventType": "metric_recorded",
+        "title": "Average glucose recorded",
+        "description": "Average glucose was extracted as 156 mg/dL.",
+        "occurredAt": "2026-05-14T12:00:00.000Z",
+        "confidence": 0.96
+      }
+    ],
+    "confidence": 0.94
+  }
+}

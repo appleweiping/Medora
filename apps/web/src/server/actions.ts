@@ -4,6 +4,16 @@ import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import type { FeedbackTargetType, UserFeedbackState } from "@medora/core";
+import { prisma } from "../../../../packages/db/client/index";
+import { UserFeedbackService } from "../../../../packages/db/services/user-feedback-service";
+import {
+  clearAlphaSessionCookies,
+  getCurrentAlphaSession,
+  signInAlphaUser,
+} from "./alpha-auth";
+import { deleteCurrentHealthRecord, getCurrentPatient } from "./health-record";
 
 type MvpCommand =
   | {
@@ -56,6 +66,21 @@ export async function createTextNoteAction(formData: FormData) {
   revalidateMvpPages();
 }
 
+export async function enterAlphaAccessAction(formData: FormData) {
+  await signInAlphaUser({
+    email: getRequiredFormString(formData, "email"),
+    name: getFormString(formData, "name") || undefined,
+    accessCode: getRequiredFormString(formData, "accessCode"),
+  });
+
+  redirect("/onboarding");
+}
+
+export async function signOutAlphaAccessAction() {
+  await clearAlphaSessionCookies();
+  redirect("/alpha-access");
+}
+
 export async function generateDoctorSummaryAction() {
   await runMvpCommand({
     command: "generateOrRefreshDoctorSummary",
@@ -91,6 +116,42 @@ export async function correctExtractedFactAction(formData: FormData) {
   revalidateMvpPages();
 }
 
+export async function submitFeedbackAction(formData: FormData) {
+  const patient = await getCurrentPatient();
+
+  if (!patient) {
+    throw new Error("No patient profile is available for feedback.");
+  }
+
+  const targetType = getRequiredFeedbackTargetType(formData);
+  const state = getRequiredFeedbackState(formData);
+
+  await new UserFeedbackService(prisma).create({
+    patientId: patient.id,
+    userId: patient.userId,
+    feedbackTargetType: targetType,
+    feedbackTargetId: getRequiredFormString(formData, "targetId"),
+    state,
+    comment: getFormString(formData, "comment") || undefined,
+  });
+
+  revalidateMvpPages();
+}
+
+export async function deleteCurrentUserDataAction(formData: FormData) {
+  const confirmation = getRequiredFormString(formData, "confirmation");
+
+  if (confirmation !== "DELETE MY MEDORA DATA") {
+    throw new Error("Deletion confirmation text did not match.");
+  }
+
+  await deleteCurrentHealthRecord();
+  await clearAlphaSessionCookies();
+  revalidateMvpPages();
+  revalidatePath("/settings");
+  redirect("/alpha-access?deleted=1");
+}
+
 function revalidateMvpPages(): void {
   revalidatePath("/inbox");
   revalidatePath("/timeline");
@@ -103,6 +164,7 @@ async function runMvpCommand(command: MvpCommand): Promise<void> {
   const repoRoot = findRepoRoot(process.cwd());
   const tsxCli = join(repoRoot, "node_modules", "tsx", "dist", "cli.mjs");
   const scriptPath = join(repoRoot, "apps", "web", "scripts", "run-mvp-command.ts");
+  const session = await getCurrentAlphaSession();
 
   if (!existsSync(tsxCli)) {
     throw new Error(`Unable to locate tsx CLI at ${tsxCli}. Run npm install first.`);
@@ -115,7 +177,12 @@ async function runMvpCommand(command: MvpCommand): Promise<void> {
   await new Promise<void>((resolvePromise, reject) => {
     const child = spawn(process.execPath, [tsxCli, scriptPath], {
       cwd: repoRoot,
-      env: process.env,
+      env: {
+        ...process.env,
+        ...(session?.user.email
+          ? { MEDORA_ALPHA_USER_EMAIL: session.user.email }
+          : {}),
+      },
       stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true,
     });
@@ -186,4 +253,39 @@ function getRequiredFormString(formData: FormData, key: string): string {
   }
 
   return value;
+}
+
+function getRequiredFeedbackTargetType(formData: FormData): FeedbackTargetType {
+  const value = getRequiredFormString(formData, "targetType");
+  const allowed = [
+    "insight",
+    "doctor_summary",
+    "extracted_fact",
+    "health_document_extraction",
+    "health_metric",
+  ] as const;
+
+  if (!(allowed as readonly string[]).includes(value)) {
+    throw new Error(`Unsupported feedback target type: ${value}`);
+  }
+
+  return value as FeedbackTargetType;
+}
+
+function getRequiredFeedbackState(formData: FormData): UserFeedbackState {
+  const value = getRequiredFormString(formData, "state");
+  const allowed = [
+    "helpful",
+    "not_helpful",
+    "incorrect",
+    "unsafe",
+    "needs_more_context",
+    "reported",
+  ] as const;
+
+  if (!(allowed as readonly string[]).includes(value)) {
+    throw new Error(`Unsupported feedback state: ${value}`);
+  }
+
+  return value as UserFeedbackState;
 }

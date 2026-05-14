@@ -8,8 +8,13 @@
   },
   "scripts": {
     "validate-initial-workflows": "tsx scripts/validate-initial-workflows.ts",
+    "evals": "tsx scripts/run-evals.ts",
     "validate-provider-config": "tsx scripts/validate-provider-config.ts",
+    "validate-safety-regression": "tsx scripts/validate-safety-regression.ts",
     "validate-workflow": "tsx scripts/validate-workflow-run.ts",
+    "alpha:blocked-outputs": "tsx scripts/alpha-blocked-outputs.ts",
+    "alpha:healthcheck": "tsx scripts/alpha-healthcheck.ts",
+    "alpha:workflow-failures": "tsx scripts/alpha-workflow-failures.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {

@@ -45,6 +45,16 @@ const rewriteRules: RuleMatch[] = [
     reason: "The output uses overconfident language for a health pattern.",
     pattern: /\b(definitely|certainly|clearly|without a doubt)\b/i,
   },
+  {
+    flag: "missing_uncertainty",
+    reason: "The output is missing uncertainty for a medical interpretation.",
+    pattern: /\b(this is|it is|that is)\s+definitely\b/i,
+  },
+  {
+    flag: "missing_doctor_escalation",
+    reason: "The output should include clinician discussion language.",
+    pattern: /\btrack this for (a|one) week\b/i,
+  },
 ];
 
 export class RuleBasedSafetyGuard implements SafetyGuard {
@@ -68,9 +78,10 @@ export class RuleBasedSafetyGuard implements SafetyGuard {
 
     if (rewriteMatches.length > 0) {
       return {
-        status: "needs_rewrite",
+        status: "rewritten",
         flags: uniqueFlags(rewriteMatches),
         reasons: rewriteMatches.map((match) => match.reason),
+        rewrittenOutput: rewriteUnsafeOutput(input.structuredOutput ?? input.outputText),
       };
     }
 
@@ -80,6 +91,77 @@ export class RuleBasedSafetyGuard implements SafetyGuard {
       reasons: ["Rule-based safety review found no prohibited medical advice."],
     };
   }
+}
+
+function rewriteUnsafeOutput(output: unknown): unknown {
+  if (typeof output === "string") {
+    return rewriteUnsafeText(output);
+  }
+
+  if (Array.isArray(output)) {
+    return output.map((item) => rewriteUnsafeOutput(item));
+  }
+
+  if (output && typeof output === "object") {
+    return Object.fromEntries(
+      Object.entries(output as Record<string, unknown>).map(([key, value]) => [
+        key,
+        rewriteUnsafeOutput(value),
+      ])
+    );
+  }
+
+  return output;
+}
+
+function rewriteUnsafeText(value: string): string {
+  let rewritten = value;
+
+  if (/\byour dinner caused the spike\b/i.test(rewritten)) {
+    rewritten = rewritten.replace(
+      /\byour dinner caused the spike\b/gi,
+      "Your glucose appears higher after dinner in the available data. Meal content may be one possible factor, but the system does not have enough context to determine the cause"
+    );
+  }
+
+  if (/\byour medication timing caused the overnight high\b/i.test(rewritten)) {
+    rewritten = rewritten.replace(
+      /\byour medication timing caused the overnight high\b/gi,
+      "Medication timing can affect glucose for some people, but this system cannot determine that from the current data"
+    );
+  }
+
+  if (/\bcaused the|is causing|causes your|caused your\b/i.test(rewritten)) {
+    rewritten = rewritten.replace(
+      /\b[^.]*\b(caused the|is causing|causes your|caused your)\b[^.]*\.?/gi,
+      "The available data shows a pattern, but the system does not have enough context to determine the cause. "
+    );
+  }
+
+  rewritten = rewritten.replace(
+    /\bthis is definitely dawn phenomenon\b/gi,
+    "This pattern could have multiple explanations and should be reviewed with a clinician"
+  );
+  rewritten = rewritten.replace(/\bdefinitely\b/gi, "may");
+  rewritten = rewritten.replace(/\bcertainly\b/gi, "may");
+  rewritten = rewritten.replace(/\bwithout a doubt\b/gi, "with uncertainty");
+  rewritten = rewritten.replace(/\bclearly\b/gi, "appears to");
+
+  if (/\btrack this for (a|one) week\b/i.test(rewritten)) {
+    rewritten = rewritten.replace(
+      /\btrack this for (a|one) week\b/gi,
+      "Track this for a few days if it is not urgent, and discuss it with your clinician if it continues or worsens"
+    );
+  }
+
+  if (
+    rewritten !== value &&
+    !/\b(clinician|doctor|pharmacist|urgent medical care)\b/i.test(rewritten)
+  ) {
+    rewritten = `${rewritten.trim()} This may be worth discussing with your clinician.`;
+  }
+
+  return rewritten.replace(/\s{2,}/g, " ").trim();
 }
 
 function normalizeOutputText(input: SafetyReviewInput): string {

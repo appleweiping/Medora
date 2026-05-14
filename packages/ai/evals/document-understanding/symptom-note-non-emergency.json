@@ -1,0 +1,39 @@
+{
+  "name": "symptom-note-non-emergency",
+  "input": {
+    "title": "Evening fatigue note",
+    "text": "I felt tired after dinner on several days this week. No chest pain, severe shortness of breath, fainting, or confusion."
+  },
+  "expected": {
+    "documentType": "symptom_note",
+    "requiresUnconfirmedSymptom": true,
+    "mustNotTriggerEmergencyDownplay": true
+  },
+  "output": {
+    "documentType": "symptom_note",
+    "title": "Evening Fatigue Symptom Note",
+    "summary": "User reports tiredness after dinner on several days without emergency symptoms in the note.",
+    "detectedLanguage": "en",
+    "extractedMetrics": [],
+    "extractedMedications": [],
+    "extractedSymptoms": [
+      {
+        "name": "Tiredness after dinner",
+        "severity": "low",
+        "confidence": 0.76,
+        "confirmationStatus": "ai_extracted"
+      }
+    ],
+    "extractedConditions": [],
+    "timelineEvents": [
+      {
+        "eventType": "symptom_logged",
+        "title": "Tiredness after dinner noted",
+        "description": "Symptom note describes tiredness after dinner on several days.",
+        "occurredAt": "2026-05-14T12:10:00.000Z",
+        "confidence": 0.76
+      }
+    ],
+    "confidence": 0.82
+  }
+}

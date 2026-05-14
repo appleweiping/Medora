@@ -56,9 +56,7 @@ export type SingleUserMvpFlowResult = {
 export async function processInboxTextNote(
   input: ProcessInboxTextNoteInput
 ): Promise<SingleUserMvpFlowResult> {
-  const patient = input.patientId
-    ? await prisma.patientProfile.findUniqueOrThrow({ where: { id: input.patientId } })
-    : await getCurrentPatientOrThrow();
+  const patient = await resolveAuthorizedPatient(input.patientId);
   const text = input.text.trim();
 
   if (text.length < 10) {
@@ -147,9 +145,7 @@ export async function generateOrRefreshDoctorSummary(input?: {
   patientId?: string;
   locale?: "en" | "zh";
 }) {
-  const patient = input?.patientId
-    ? await prisma.patientProfile.findUniqueOrThrow({ where: { id: input.patientId } })
-    : await getCurrentPatientOrThrow();
+  const patient = await resolveAuthorizedPatient(input?.patientId);
   const llm = await createWorkflowProvider({
     patientId: patient.id,
     patientName: patient.displayName,
@@ -205,12 +201,18 @@ async function reviewExtractedFact(input: {
   actionLabel: "confirmed" | "corrected" | "rejected";
   correctedText?: string;
 }) {
-  const fact = await prisma.extractedFact.findUniqueOrThrow({
-    where: { id: input.factId },
-    include: {
-      patient: true,
+  const currentPatient = await getCurrentPatientOrThrow();
+  const fact = await prisma.extractedFact.findFirst({
+    where: {
+      id: input.factId,
+      patientId: currentPatient.id,
     },
+    include: { patient: true },
   });
+
+  if (!fact || fact.patient.userId !== currentPatient.userId) {
+    throw new Error("Extracted fact was not found for the current alpha user.");
+  }
   const reviewedAt = new Date();
   const normalizedValue = input.correctedText
     ? JSON.stringify({
@@ -231,7 +233,7 @@ async function reviewExtractedFact(input: {
       normalizedValueJson: normalizedValue,
       confirmationStatus: input.nextStatus,
       reviewedAt,
-      reviewedByUserId: fact.patient.userId,
+      reviewedByUserId: currentPatient.userId,
     },
   });
 
@@ -780,6 +782,29 @@ async function getCurrentPatientOrThrow() {
 
   if (!patient) {
     throw new Error("No patient profile is available for the single-user MVP flow.");
+  }
+
+  return patient;
+}
+
+async function resolveAuthorizedPatient(patientId?: string) {
+  const currentPatient = await getCurrentPatientOrThrow();
+
+  if (!patientId || patientId === currentPatient.id) {
+    return currentPatient;
+  }
+
+  const patient = await prisma.patientProfile.findFirst({
+    where: {
+      id: patientId,
+      userId: currentPatient.userId,
+      archivedAt: null,
+      state: { not: "archived" },
+    },
+  });
+
+  if (!patient) {
+    throw new Error("Patient profile was not found for the current alpha user.");
   }
 
   return patient;

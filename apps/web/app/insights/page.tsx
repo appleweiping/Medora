@@ -6,6 +6,7 @@ import {
   SourceList,
   StatusBadge,
 } from "../../src/components/ui";
+import { submitFeedbackAction } from "../../src/server/actions";
 import { getInsightsPageData, parseJsonArray } from "../../src/server/health-record";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +25,15 @@ export default async function InsightsPage() {
         title="Safety-Reviewed Observations"
         description={`${data.insights.length} displayable insight records for ${data.patient.displayName}`}
       />
+
+      {data.withheldOutputCount > 0 ? (
+        <Section title="Withheld Output">
+          <div className="notice notice-warning">
+            This output was not shown because it may require medical review or safer
+            wording.
+          </div>
+        </Section>
+      ) : null}
 
       <Section title="Active And Context-Limited Insights">
         {data.insights.length === 0 ? (
@@ -112,6 +122,12 @@ export default async function InsightsPage() {
                       </span>
                     </div>
                   ) : null}
+
+                  <FeedbackForm
+                    targetType="insight"
+                    targetId={insight.id}
+                    submitted={insight.feedback}
+                  />
                 </article>
               );
             })}
@@ -119,5 +135,50 @@ export default async function InsightsPage() {
         )}
       </Section>
     </>
+  );
+}
+
+function FeedbackForm({
+  targetType,
+  targetId,
+  submitted,
+}: {
+  targetType: string;
+  targetId: string;
+  submitted?: { state: string; comment?: string | null } | null;
+}) {
+  return (
+    <form action={submitFeedbackAction} className="feedback-panel" style={{ marginTop: 12 }}>
+      <input type="hidden" name="targetType" value={targetType} />
+      <input type="hidden" name="targetId" value={targetId} />
+      <div className="record-header">
+        <div className="record-title">
+          <h3>Feedback</h3>
+          {submitted ? (
+            <p className="muted">
+              Submitted: {humanize(submitted.state)}
+              {submitted.comment ? ` - ${submitted.comment}` : ""}
+            </p>
+          ) : (
+            <p className="muted">No feedback submitted yet.</p>
+          )}
+        </div>
+      </div>
+      <div className="meta-row">
+        {["helpful", "not_helpful", "incorrect", "unsafe", "needs_more_context"].map(
+          (state) => (
+            <button key={state} type="submit" name="state" value={state}>
+              {humanize(state)}
+            </button>
+          )
+        )}
+      </div>
+      <input
+        name="comment"
+        type="text"
+        placeholder="Optional comment"
+        style={{ marginTop: 8, minHeight: 36, padding: 6, width: "100%" }}
+      />
+    </form>
   );
 }

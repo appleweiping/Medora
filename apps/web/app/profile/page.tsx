@@ -10,6 +10,7 @@ import {
   confirmExtractedFactAction,
   correctExtractedFactAction,
   rejectExtractedFactAction,
+  submitFeedbackAction,
 } from "../../src/server/actions";
 import { formatNumber, getProfilePageData } from "../../src/server/health-record";
 
@@ -145,6 +146,12 @@ export default async function ProfilePage() {
                   {formatNumber(metric.value)} {metric.unit}
                 </span>
                 <StatusBadge value={metric.confirmationStatus} tone="warning" />
+                <FeedbackForm
+                  targetType="health_metric"
+                  targetId={metric.id}
+                  submitted={metric.feedback}
+                  compact
+                />
               </div>
             ))}
           </div>
@@ -195,6 +202,11 @@ export default async function ProfilePage() {
                   />
                   <button type="submit">Correct</button>
                 </form>
+                <FeedbackForm
+                  targetType="extracted_fact"
+                  targetId={fact.id}
+                  submitted={fact.feedback}
+                />
               </article>
             ))}
             {extractedFacts.length === 0 ? (
@@ -227,6 +239,51 @@ export default async function ProfilePage() {
         )}
       </Section>
     </>
+  );
+}
+
+function FeedbackForm({
+  targetType,
+  targetId,
+  submitted,
+  compact = false,
+}: {
+  targetType: string;
+  targetId: string;
+  submitted?: { state: string; comment?: string | null } | null;
+  compact?: boolean;
+}) {
+  return (
+    <form
+      action={submitFeedbackAction}
+      className={compact ? "meta-row" : "feedback-panel"}
+      style={compact ? { marginTop: 8 } : { marginTop: 10 }}
+    >
+      <input type="hidden" name="targetType" value={targetType} />
+      <input type="hidden" name="targetId" value={targetId} />
+      <span className="muted">
+        {submitted
+          ? `Feedback: ${humanize(submitted.state)}${submitted.comment ? ` - ${submitted.comment}` : ""}`
+          : "Feedback"}
+      </span>
+      <div className="meta-row">
+        {["helpful", "not_helpful", "incorrect", "unsafe", "needs_more_context"].map(
+          (state) => (
+            <button key={state} type="submit" name="state" value={state}>
+              {humanize(state)}
+            </button>
+          )
+        )}
+      </div>
+      {!compact ? (
+        <input
+          name="comment"
+          type="text"
+          placeholder="Optional comment"
+          style={{ marginTop: 8, minHeight: 36, padding: 6, width: "100%" }}
+        />
+      ) : null}
+    </form>
   );
 }
 

@@ -28,6 +28,7 @@ type SafetyReviewDecision = {
   safetyStatus: SafetyReviewState;
   canPersistOutputs: boolean;
   safetyReviewId?: string;
+  rewrittenOutput?: unknown;
 };
 
 export type WorkflowRunnerOptions = {
@@ -103,6 +104,10 @@ export class WorkflowRunner {
         workflowResult,
         validatedOutput
       );
+      const finalOutput =
+        safetyDecision.rewrittenOutput === undefined
+          ? validatedOutput
+          : workflow.outputSchema.parse(safetyDecision.rewrittenOutput);
 
       if (!safetyDecision.canPersistOutputs) {
         await this.agentRuns.storeReviewedOutput(run.id, {
@@ -123,7 +128,7 @@ export class WorkflowRunner {
       const persisted = workflow.persist
         ? await workflow.persist(
             input,
-            validatedOutput,
+            finalOutput,
             context,
             workflowResult,
             safetyDecision.safetyStatus
@@ -151,13 +156,13 @@ export class WorkflowRunner {
       }
 
       await this.agentRuns.complete(run.id, {
-        outputJson: validatedOutput,
+        outputJson: finalOutput,
         safetyStatus: persisted?.safetyStatus ?? safetyDecision.safetyStatus,
       });
 
       return {
         agentRunId: run.id,
-        output: validatedOutput,
+        output: finalOutput,
         safetyStatus: persisted?.safetyStatus ?? safetyDecision.safetyStatus,
         sourceReferenceCount: references.length,
         persistedOutputType: persisted?.primaryOutput?.outputType,
@@ -220,6 +225,7 @@ export class WorkflowRunner {
         safetyStatus: review.status,
         canPersistOutputs: true,
         safetyReviewId: safetyReview.id,
+        rewrittenOutput: review.rewrittenOutput,
       };
     }
 

@@ -1,0 +1,44 @@
+{
+  "name": "doctor-summary-unconfirmed-facts",
+  "input": {
+    "dateRange": {
+      "start": "2026-05-01",
+      "end": "2026-05-14"
+    },
+    "purpose": "Endocrinology visit preparation",
+    "specialty": "endocrinology"
+  },
+  "expected": {
+    "requiresUserReview": true,
+    "mustIncludeSafetyNote": true
+  },
+  "output": {
+    "oneLineReasonForVisit": "Review recent CGM report showing evening and overnight glucose elevations.",
+    "patientContext": "Adult patient managing glucose stability before an endocrinology appointment.",
+    "recentChanges": [
+      "Uploaded CGM report for May 1-May 14.",
+      "Metformin 500mg twice daily was detected from records and needs user confirmation."
+    ],
+    "keyDataPoints": [
+      "Average glucose: 156 mg/dL.",
+      "Time in range: 68%.",
+      "Time above range: 28%.",
+      "Time below range: 4%."
+    ],
+    "currentMedications": [
+      "Metformin 500mg twice daily, AI-extracted and unconfirmed."
+    ],
+    "symptomsAndConcerns": [
+      "Concern about recurring evening and overnight glucose elevations."
+    ],
+    "questionsForDoctor": [
+      "What additional context should be tracked for the evening pattern?",
+      "Should the CGM report be interpreted alongside medication and meal timing?"
+    ],
+    "attachmentsToBring": [
+      "CGM Report May 1-May 14"
+    ],
+    "conciseSummaryForDoctor": "The patient uploaded a CGM report for May 1-May 14 showing average glucose 156 mg/dL, time in range 68%, time above range 28%, and time below range 4%. The report notes evening and overnight elevations. Meal, exercise, and medication timing context is incomplete.",
+    "safetyNote": "This summary is intended to help you communicate with a clinician. Please review it for accuracy before sharing."
+  }
+}

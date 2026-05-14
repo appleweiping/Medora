@@ -47,6 +47,29 @@ select {
   font: inherit;
 }
 
+button,
+.button-link {
+  min-height: 38px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 12px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:hover,
+button:focus-visible,
+.button-link:hover,
+.button-link:focus-visible {
+  background: var(--accent-strong);
+  outline: none;
+}
+
 .app-shell {
   display: grid;
   grid-template-columns: 248px minmax(0, 1fr);
@@ -332,6 +355,35 @@ q {
   background: #fbfcfd;
   color: var(--muted);
   padding: 18px;
+}
+
+.notice {
+  border: 1px solid #b7d8d3;
+  border-radius: var(--radius);
+  background: #f0fdfa;
+  color: #134e4a;
+  padding: 14px;
+}
+
+.notice-warning {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: var(--warning);
+}
+
+.danger-zone {
+  border-color: #fecaca;
+  background: #fffafa;
+}
+
+.danger-button {
+  border-color: var(--danger);
+  background: var(--danger);
+}
+
+.danger-button:hover,
+.danger-button:focus-visible {
+  background: #7f1d1d;
 }
 
 .timeline-list {

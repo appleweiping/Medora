@@ -6,7 +6,7 @@ import {
   SourceList,
   StatusBadge,
 } from "../../src/components/ui";
-import { generateDoctorSummaryAction } from "../../src/server/actions";
+import { generateDoctorSummaryAction, submitFeedbackAction } from "../../src/server/actions";
 import { getDoctorSummaryPageData, parseJsonArray } from "../../src/server/health-record";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +34,14 @@ export default async function DoctorSummaryPage() {
             </span>
           </form>
         </Section>
+        {data.withheldOutputCount > 0 ? (
+          <Section title="Withheld Output">
+            <div className="notice notice-warning">
+              This output was not shown because it may require medical review or
+              safer wording.
+            </div>
+          </Section>
+        ) : null}
         <EmptyState>No safety-reviewed doctor summary is available.</EmptyState>
       </>
     );
@@ -55,6 +63,15 @@ export default async function DoctorSummaryPage() {
           <span className="muted">Creates a new persisted, safety-reviewed summary.</span>
         </form>
       </Section>
+
+      {data.withheldOutputCount > 0 ? (
+        <Section title="Withheld Output">
+          <div className="notice notice-warning">
+            This output was not shown because it may require medical review or safer
+            wording.
+          </div>
+        </Section>
+      ) : null}
 
       <div className="summary-grid">
         <div className="record-list">
@@ -136,9 +153,56 @@ export default async function DoctorSummaryPage() {
               <p className="muted">No safety review record linked.</p>
             )}
           </article>
+
+          <FeedbackForm
+            targetType="doctor_summary"
+            targetId={data.summary.id}
+            submitted={data.summary.feedback}
+          />
         </aside>
       </div>
     </>
+  );
+}
+
+function FeedbackForm({
+  targetType,
+  targetId,
+  submitted,
+}: {
+  targetType: string;
+  targetId: string;
+  submitted?: { state: string; comment?: string | null } | null;
+}) {
+  return (
+    <form action={submitFeedbackAction} className="record">
+      <input type="hidden" name="targetType" value={targetType} />
+      <input type="hidden" name="targetId" value={targetId} />
+      <h3>Feedback</h3>
+      {submitted ? (
+        <p className="muted">
+          Submitted: {humanize(submitted.state)}
+          {submitted.comment ? ` - ${submitted.comment}` : ""}
+        </p>
+      ) : (
+        <p className="muted">No feedback submitted yet.</p>
+      )}
+      <div className="meta-row">
+        {["helpful", "not_helpful", "incorrect", "unsafe", "needs_more_context"].map(
+          (state) => (
+            <button key={state} type="submit" name="state" value={state}>
+              {humanize(state)}
+            </button>
+          )
+        )}
+      </div>
+      <input
+        name="comment"
+        type="text"
+        placeholder="Optional comment"
+        style={{ marginTop: 8, minHeight: 36, padding: 6, width: "100%" }}
+      />
+    </form>
   );
 }
 

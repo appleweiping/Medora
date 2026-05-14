@@ -3,11 +3,14 @@ import type { ReactNode } from "react";
 import { humanize } from "./format";
 
 const navItems = [
+  { href: "/onboarding", label: "Onboarding" },
   { href: "/profile", label: "Profile" },
   { href: "/inbox", label: "Inbox" },
   { href: "/timeline", label: "Timeline" },
   { href: "/insights", label: "Insights" },
   { href: "/doctor-summary", label: "Doctor Summary" },
+  { href: "/privacy-safety", label: "Safety Notice" },
+  { href: "/settings", label: "Settings" },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {

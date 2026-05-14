@@ -139,7 +139,8 @@ export type FeedbackTargetType =
   | "insight"
   | "doctor_summary"
   | "health_document_extraction"
-  | "extracted_fact";
+  | "extracted_fact"
+  | "health_metric";
 
 export interface TimestampedEntity {
   id: EntityId;
