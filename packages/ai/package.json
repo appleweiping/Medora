@@ -1,0 +1,22 @@
+{
+  "name": "@medora/ai",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "validate-initial-workflows": "tsx scripts/validate-initial-workflows.ts",
+    "validate-provider-config": "tsx scripts/validate-provider-config.ts",
+    "validate-workflow": "tsx scripts/validate-workflow-run.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@medora/core": "0.1.0",
+    "@medora/db": "0.1.0",
+    "@medora/shared": "0.1.0",
+    "openai": "^6.37.0",
+    "zod": "^3.25.76"
+  }
+}
