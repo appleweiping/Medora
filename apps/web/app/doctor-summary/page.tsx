@@ -1,0 +1,144 @@
+import { formatDate, formatDateTime, humanize } from "../../src/components/format";
+import {
+  EmptyState,
+  PageHeader,
+  Section,
+  SourceList,
+  StatusBadge,
+} from "../../src/components/ui";
+import { getDoctorSummaryPageData, parseJsonArray } from "../../src/server/health-record";
+
+export const dynamic = "force-dynamic";
+
+export default async function DoctorSummaryPage() {
+  const data = await getDoctorSummaryPageData();
+
+  if (!data) {
+    return <EmptyState>No patient records were found.</EmptyState>;
+  }
+
+  if (!data.summary) {
+    return (
+      <>
+        <PageHeader
+          eyebrow="Doctor Summary"
+          title="No Summary Yet"
+          description={data.patient.displayName}
+        />
+        <EmptyState>No safety-reviewed doctor summary is available.</EmptyState>
+      </>
+    );
+  }
+
+  const { summary } = data.summary;
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="Doctor Summary"
+        title={data.summary.title}
+        description={summary.oneLineReasonForVisit ?? data.summary.purpose ?? undefined}
+      />
+
+      <div className="summary-grid">
+        <div className="record-list">
+          <article className="record">
+            <div className="record-header">
+              <div className="record-title">
+                <h3>Visit Context</h3>
+                <p className="muted">{summary.patientContext ?? "No context recorded."}</p>
+              </div>
+              <div className="badge-row">
+                <StatusBadge
+                  value={data.summary.state}
+                  tone={data.summary.state === "ready" ? "success" : "warning"}
+                />
+                <StatusBadge value={data.summary.safetyStatus} tone="success" />
+              </div>
+            </div>
+
+            <dl className="key-grid">
+              <div className="key-value">
+                <dt>Specialty</dt>
+                <dd>{humanize(data.summary.specialty)}</dd>
+              </div>
+              <div className="key-value">
+                <dt>Date range</dt>
+                <dd>
+                  {formatDate(data.summary.dateRangeStart)} -{" "}
+                  {formatDate(data.summary.dateRangeEnd)}
+                </dd>
+              </div>
+              <div className="key-value">
+                <dt>Generated</dt>
+                <dd>{formatDateTime(data.summary.createdAt)}</dd>
+              </div>
+            </dl>
+          </article>
+
+          <SummaryList title="Recent Changes" items={summary.recentChanges} />
+          <SummaryList title="Key Data Points" items={summary.keyDataPoints} />
+          <SummaryList title="Current Medications" items={summary.currentMedications} />
+          <SummaryList title="Symptoms And Concerns" items={summary.symptomsAndConcerns} />
+          <SummaryList title="Questions For Doctor" items={summary.questionsForDoctor} />
+          <SummaryList title="Attachments To Bring" items={summary.attachmentsToBring} />
+
+          <article className="record">
+            <h3>Concise Summary For Doctor</h3>
+            <p>{summary.conciseSummaryForDoctor ?? "No concise summary recorded."}</p>
+          </article>
+
+          <article className="record">
+            <h3>Safety Note</h3>
+            <p>{summary.safetyNote ?? "No safety note recorded."}</p>
+          </article>
+        </div>
+
+        <aside className="record-list">
+          <article className="record">
+            <h3>Source References</h3>
+            <SourceList sources={data.sourceReferences} />
+          </article>
+
+          <article className="record">
+            <h3>Safety Review</h3>
+            {data.safetyReview ? (
+              <>
+                <div className="badge-row">
+                  <StatusBadge value={data.safetyReview.status} tone="success" />
+                  <span className="muted">
+                    Flags {parseJsonArray(data.safetyReview.flagsJson).length}
+                  </span>
+                </div>
+                <ul>
+                  {parseJsonArray(data.safetyReview.reasonsJson).map((reason, index) => (
+                    <li key={`safety-reason-${index}`}>{String(reason)}</li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p className="muted">No safety review record linked.</p>
+            )}
+          </article>
+        </aside>
+      </div>
+    </>
+  );
+}
+
+function SummaryList({ title, items }: { title: string; items: string[] }) {
+  return (
+    <article className="record summary-section">
+      <h3>{title}</h3>
+      {items.length === 0 ? (
+        <p className="muted">No entries recorded.</p>
+      ) : (
+        <ul>
+          {items.map((item, index) => (
+            <li key={`${title}-${index}`}>{item}</li>
+          ))}
+        </ul>
+      )}
+    </article>
+  );
+}
