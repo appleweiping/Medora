@@ -1,0 +1,15 @@
+{
+  "name": "@medora/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@medora/shared": "0.1.0"
+  }
+}

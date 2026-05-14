@@ -1,0 +1,560 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  patientProfiles PatientProfile[]
+  reviewedFacts   ExtractedFact[] @relation("ReviewedFacts")
+  feedback         UserFeedback[]
+}
+
+model PatientProfile {
+  id                String    @id @default(cuid())
+  userId            String
+  displayName       String
+  dateOfBirth       DateTime?
+  age               Int?
+  sex               String?
+  state             String
+  primaryHealthGoal String?
+  locale            String    @default("en")
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  archivedAt        DateTime?
+
+  user                      User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conditions                Condition[]
+  medications               Medication[]
+  allergies                 Allergy[]
+  fileObjects               FileObject[]
+  documents                 HealthDocument[]
+  parsingJobs               ParsingJob[]
+  extractionJobs            ExtractionJob[]
+  documentExtractions       HealthDocumentExtraction[]
+  extractedFacts            ExtractedFact[]
+  healthMetrics             HealthMetric[]
+  glucoseReadings           GlucoseReading[]
+  symptomEntries            SymptomEntry[]
+  timelineEvents            TimelineEvent[]
+  insights                  Insight[]
+  doctorSummaries           DoctorSummary[]
+  tasks                     Task[]
+  agentRuns                 AgentRun[]
+  sourceReferences          SourceReference[]
+  safetyReviews             SafetyReview[]
+  userFeedback              UserFeedback[]
+
+  @@index([userId])
+  @@index([state])
+}
+
+model Condition {
+  id                 String   @id @default(cuid())
+  patientId          String
+  name               String
+  normalizedName     String?
+  status             String
+  confirmationStatus String
+  confidence         Float?
+  sourceDocumentId   String?
+  sourceAgentRunId   String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  patient PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId, status])
+  @@index([sourceDocumentId])
+  @@index([sourceAgentRunId])
+}
+
+model Medication {
+  id                 String    @id @default(cuid())
+  patientId          String
+  name               String
+  normalizedName     String?
+  dose               String?
+  unit               String?
+  frequency          String?
+  route              String?
+  startDate          DateTime?
+  endDate            DateTime?
+  status             String
+  confirmationStatus String
+  confidence         Float?
+  sourceDocumentId   String?
+  sourceAgentRunId   String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  patient PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId, status])
+  @@index([sourceDocumentId])
+  @@index([sourceAgentRunId])
+}
+
+model Allergy {
+  id                 String   @id @default(cuid())
+  patientId          String
+  substance          String
+  reaction           String?
+  severity           String?
+  confirmationStatus String
+  sourceDocumentId   String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  patient PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+  @@index([sourceDocumentId])
+}
+
+model FileObject {
+  id               String    @id @default(cuid())
+  patientId        String
+  originalFilename String
+  mimeType         String
+  sizeBytes        Int
+  storageProvider  String
+  storageKey       String
+  checksum         String?
+  state            String
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  deletedAt        DateTime?
+
+  patient   PatientProfile  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  documents HealthDocument[]
+  parsingJobs ParsingJob[]
+
+  @@index([patientId])
+  @@index([state])
+}
+
+model HealthDocument {
+  id             String    @id @default(cuid())
+  patientId      String
+  fileObjectId   String?
+  type           String
+  source         String
+  title          String?
+  state          String
+  documentDate   DateTime?
+  dateRangeStart DateTime?
+  dateRangeEnd   DateTime?
+  language       String?
+  summary        String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  archivedAt     DateTime?
+  deletedAt      DateTime?
+
+  patient     PatientProfile             @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  fileObject  FileObject?                @relation(fields: [fileObjectId], references: [id], onDelete: SetNull)
+  parsingJobs ParsingJob[]
+  extractionJobs ExtractionJob[]
+  extractions HealthDocumentExtraction[]
+  facts       ExtractedFact[]
+
+  @@index([patientId])
+  @@index([state])
+  @@index([type])
+  @@index([fileObjectId])
+}
+
+model ParsingJob {
+  id            String    @id @default(cuid())
+  patientId     String
+  documentId    String
+  fileObjectId  String?
+  state         String
+  parserName    String
+  inputMimeType String
+  extractedText String?
+  metadataJson  String?
+  errorMessage  String?
+  startedAt     DateTime?
+  completedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  patient        PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  document       HealthDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  fileObject     FileObject?    @relation(fields: [fileObjectId], references: [id], onDelete: SetNull)
+  extractionJobs ExtractionJob[]
+
+  @@index([patientId])
+  @@index([documentId])
+  @@index([fileObjectId])
+  @@index([state])
+}
+
+model ExtractionJob {
+  id            String    @id @default(cuid())
+  patientId     String
+  documentId    String
+  parsingJobId  String?
+  state         String
+  documentType  String?
+  warningsJson  String?
+  metadataJson  String?
+  errorMessage  String?
+  startedAt     DateTime?
+  completedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  patient    PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  document   HealthDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  parsingJob ParsingJob?    @relation(fields: [parsingJobId], references: [id], onDelete: SetNull)
+
+  @@index([patientId])
+  @@index([documentId])
+  @@index([parsingJobId])
+  @@index([state])
+  @@index([documentType])
+}
+
+model HealthDocumentExtraction {
+  id            String   @id @default(cuid())
+  documentId    String
+  patientId     String
+  agentRunId    String?
+  status        String
+  schemaVersion String
+  extractedJson String
+  confidence    Float
+  warningsJson  String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  document HealthDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  patient  PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  agentRun AgentRun?      @relation(fields: [agentRunId], references: [id], onDelete: SetNull)
+
+  @@index([documentId])
+  @@index([patientId])
+  @@index([agentRunId])
+  @@index([status])
+}
+
+model ExtractedFact {
+  id                  String    @id @default(cuid())
+  patientId           String
+  documentId          String?
+  agentRunId          String?
+  factType            String
+  rawText             String?
+  normalizedValueJson String
+  confidence          Float
+  confirmationStatus  String
+  reviewedAt          DateTime?
+  reviewedByUserId    String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  patient        PatientProfile  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  document       HealthDocument? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  agentRun       AgentRun?       @relation(fields: [agentRunId], references: [id], onDelete: SetNull)
+  reviewedByUser User?           @relation("ReviewedFacts", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([patientId])
+  @@index([documentId])
+  @@index([agentRunId])
+  @@index([factType])
+  @@index([confirmationStatus])
+}
+
+model HealthMetric {
+  id                 String    @id @default(cuid())
+  patientId          String
+  metricType         String
+  value              Float
+  unit               String
+  measuredAt         DateTime?
+  dateRangeStart     DateTime?
+  dateRangeEnd       DateTime?
+  sourceDocumentId   String?
+  sourceAgentRunId   String?
+  confidence         Float?
+  confirmationStatus String
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  patient PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId, metricType, measuredAt])
+  @@index([sourceDocumentId])
+  @@index([sourceAgentRunId])
+}
+
+model GlucoseReading {
+  id                 String   @id @default(cuid())
+  patientId          String
+  value              Float
+  unit               String
+  measuredAt         DateTime
+  readingType        String
+  context            String?
+  sourceDocumentId   String?
+  sourceAgentRunId   String?
+  confidence         Float?
+  confirmationStatus String
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  patient PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId, measuredAt])
+  @@index([sourceDocumentId])
+  @@index([sourceAgentRunId])
+}
+
+model SymptomEntry {
+  id                 String    @id @default(cuid())
+  patientId          String
+  name               String
+  severity           String?
+  startedAt          DateTime?
+  endedAt            DateTime?
+  note               String?
+  sourceDocumentId   String?
+  sourceAgentRunId   String?
+  confirmationStatus String
+  confidence         Float?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  patient PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+  @@index([sourceDocumentId])
+  @@index([sourceAgentRunId])
+}
+
+model TimelineEvent {
+  id           String   @id @default(cuid())
+  patientId    String
+  eventType    String
+  title        String
+  description  String?
+  occurredAt   DateTime
+  state        String
+  sourceType   String?
+  sourceId     String?
+  metadataJson String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  patient PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId, occurredAt])
+  @@index([eventType])
+  @@index([state])
+  @@index([sourceType, sourceId])
+}
+
+model Insight {
+  id                    String    @id @default(cuid())
+  patientId             String
+  agentRunId            String?
+  category              String
+  title                 String
+  summary               String
+  detailsJson           String?
+  severity              String
+  confidence            Float
+  state                 String
+  safetyStatus          String
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  expiresAt             DateTime?
+  supersededByInsightId String?
+
+  patient             PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  agentRun            AgentRun?      @relation(fields: [agentRunId], references: [id], onDelete: SetNull)
+  supersededByInsight Insight?       @relation("InsightSupersession", fields: [supersededByInsightId], references: [id], onDelete: SetNull)
+  supersededInsights  Insight[]      @relation("InsightSupersession")
+  tasks               Task[]
+
+  @@index([patientId, state])
+  @@index([agentRunId])
+  @@index([category])
+  @@index([safetyStatus])
+}
+
+model DoctorSummary {
+  id             String    @id @default(cuid())
+  patientId      String
+  agentRunId     String?
+  title          String
+  purpose        String?
+  specialty      String?
+  dateRangeStart DateTime?
+  dateRangeEnd   DateTime?
+  state          String
+  safetyStatus   String
+  summaryJson    String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  approvedAt     DateTime?
+  exportedAt     DateTime?
+  sharedAt       DateTime?
+
+  patient  PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  agentRun AgentRun?      @relation(fields: [agentRunId], references: [id], onDelete: SetNull)
+
+  @@index([patientId, state])
+  @@index([agentRunId])
+  @@index([safetyStatus])
+}
+
+model Task {
+  id              String    @id @default(cuid())
+  patientId       String
+  sourceInsightId String?
+  title           String
+  description     String?
+  dueAt           DateTime?
+  state           String
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  completedAt     DateTime?
+
+  patient       PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  sourceInsight Insight?       @relation(fields: [sourceInsightId], references: [id], onDelete: SetNull)
+
+  @@index([patientId, state])
+  @@index([sourceInsightId])
+}
+
+model AgentRun {
+  id              String    @id @default(cuid())
+  patientId       String
+  workflowName    String
+  workflowVersion String?
+  promptVersion   String?
+  state           String
+  status          String
+  modelProvider   String?
+  modelName       String?
+  inputJson       String
+  outputJson      String?
+  inputHash       String?
+  safetyStatus    String?
+  errorMessage    String?
+  startedAt       DateTime  @default(now())
+  completedAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  patient                   PatientProfile              @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  steps                     AgentStep[]
+  documentExtractions       HealthDocumentExtraction[]
+  extractedFacts            ExtractedFact[]
+  insights                  Insight[]
+  doctorSummaries           DoctorSummary[]
+  sourceReferences          SourceReference[]
+  safetyReviews             SafetyReview[]
+
+  @@index([patientId, workflowName])
+  @@index([state])
+  @@index([safetyStatus])
+}
+
+model AgentStep {
+  id           String    @id @default(cuid())
+  agentRunId   String
+  stepName     String
+  state        String
+  inputJson    String?
+  outputJson   String?
+  errorMessage String?
+  startedAt    DateTime  @default(now())
+  completedAt  DateTime?
+  createdAt    DateTime  @default(now())
+
+  agentRun AgentRun @relation(fields: [agentRunId], references: [id], onDelete: Cascade)
+
+  @@index([agentRunId])
+  @@index([stepName])
+  @@index([state])
+}
+
+model SourceReference {
+  id           String   @id @default(cuid())
+  patientId    String
+  agentRunId   String?
+  outputType   String
+  outputId     String
+  sourceType   String
+  sourceId     String
+  quote        String?
+  metadataJson String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  patient  PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  agentRun AgentRun?      @relation(fields: [agentRunId], references: [id], onDelete: SetNull)
+
+  @@index([patientId])
+  @@index([agentRunId])
+  @@index([outputType, outputId])
+  @@index([sourceType, sourceId])
+}
+
+model SafetyReview {
+  id                  String   @id @default(cuid())
+  patientId           String
+  agentRunId          String?
+  reviewedOutputType  String
+  reviewedOutputId    String?
+  status              String
+  flagsJson           String
+  reasonsJson         String
+  originalOutputJson  String?
+  rewrittenOutputJson String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  patient  PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  agentRun AgentRun?      @relation(fields: [agentRunId], references: [id], onDelete: SetNull)
+
+  @@index([patientId])
+  @@index([agentRunId])
+  @@index([reviewedOutputType, reviewedOutputId])
+  @@index([status])
+}
+
+model UserFeedback {
+  id                 String   @id @default(cuid())
+  patientId          String
+  userId             String
+  feedbackTargetType String
+  feedbackTargetId   String
+  state              String
+  comment            String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  patient PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+  @@index([userId])
+  @@index([feedbackTargetType, feedbackTargetId])
+  @@index([state])
+}

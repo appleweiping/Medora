@@ -1,0 +1,21 @@
+{
+  "name": "@medora/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "db:generate": "prisma generate --schema prisma/schema.prisma",
+    "db:migrate": "tsx prisma/run-migrations.ts",
+    "db:seed": "tsx seed/seed.ts",
+    "db:validate-ingestion": "tsx scripts/validate-ingestion.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@medora/core": "0.1.0",
+    "@medora/shared": "0.1.0",
+    "@prisma/client": "^6.18.0"
+  }
+}
