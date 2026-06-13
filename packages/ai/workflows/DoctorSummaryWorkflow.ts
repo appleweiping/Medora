@@ -87,6 +87,17 @@ export class DoctorSummaryWorkflow
     return {
       output: result.output,
       reviewedOutputType: "doctor_summary",
+      sourceReferences: documents.map((document) => ({
+        outputType: "agent_run" as const,
+        outputId: context.agentRunId,
+        sourceType: "health_document" as const,
+        sourceId: document.id,
+        quote: document.summary ?? document.title ?? undefined,
+        metadataJson: {
+          workflowName: this.name,
+          reviewedOutputType: "doctor_summary",
+        },
+      })),
     };
   }
 

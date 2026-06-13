@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const SourceReferenceOutputTypeSchema = z.enum([
+  "agent_run",
   "insight",
   "doctor_summary",
   "health_document_extraction",

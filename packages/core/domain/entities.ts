@@ -120,6 +120,7 @@ export type DoctorSummarySpecialty =
   | "unknown";
 
 export type SourceReferenceOutputType =
+  | "agent_run"
   | "insight"
   | "doctor_summary"
   | "health_document_extraction"

@@ -89,6 +89,7 @@ export class WorkflowRunner {
       await this.transition(run.id, "model_running");
 
       const workflowResult = await workflow.run(input, context);
+      const workflowSourceReferences = workflowResult.sourceReferences ?? [];
 
       await this.transition(run.id, "model_completed");
       await this.transition(run.id, "schema_validating");
@@ -115,11 +116,27 @@ export class WorkflowRunner {
           safetyStatus: safetyDecision.safetyStatus,
         });
 
+        if (safetyDecision.safetyReviewId) {
+          await this.safetyReviews.attachReviewedOutput({
+            id: safetyDecision.safetyReviewId,
+            reviewedOutputType: "agent_run",
+            reviewedOutputId: run.id,
+          });
+        }
+
+        if (workflowSourceReferences.length > 0) {
+          await this.sourceRefs.createMany({
+            patientId: options.patientId,
+            agentRunId: run.id,
+            references: workflowSourceReferences,
+          });
+        }
+
         return {
           agentRunId: run.id,
           output: validatedOutput,
           safetyStatus: safetyDecision.safetyStatus,
-          sourceReferenceCount: 0,
+          sourceReferenceCount: workflowSourceReferences.length,
         };
       }
 
@@ -144,7 +161,7 @@ export class WorkflowRunner {
       }
 
       const references = [
-        ...(workflowResult.sourceReferences ?? []),
+        ...workflowSourceReferences,
         ...(persisted?.sourceReferences ?? []),
       ];
       if (references.length > 0) {

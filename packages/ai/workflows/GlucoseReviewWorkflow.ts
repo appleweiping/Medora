@@ -71,6 +71,23 @@ export class GlucoseReviewWorkflow
     return {
       output: result.output,
       reviewedOutputType: "insight",
+      sourceReferences: parsedInput.sourceDocumentIds.map((sourceDocumentId) => {
+        const sourceDocument = documents.find(
+          (document) => document.id === sourceDocumentId
+        );
+
+        return {
+          outputType: "agent_run" as const,
+          outputId: context.agentRunId,
+          sourceType: "health_document" as const,
+          sourceId: sourceDocumentId,
+          quote: sourceDocument?.summary ?? sourceDocument?.title ?? undefined,
+          metadataJson: {
+            workflowName: this.name,
+            reviewedOutputType: "insight",
+          },
+        };
+      }),
     };
   }
 

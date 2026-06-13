@@ -54,10 +54,34 @@ async function main() {
     unsafeGlucoseOutput("Increase your insulin by 2 units.")
   );
   assert(blockedInsightRun.safetyStatus === "blocked", "Insulin advice should block.");
+  const [blockedInsightCount, blockedInsightReview, blockedInsightSourceCount] =
+    await Promise.all([
+      prisma.insight.count({ where: { agentRunId: blockedInsightRun.agentRunId } }),
+      prisma.safetyReview.findFirstOrThrow({
+        where: { agentRunId: blockedInsightRun.agentRunId },
+      }),
+      prisma.sourceReference.count({
+        where: {
+          agentRunId: blockedInsightRun.agentRunId,
+          outputType: "agent_run",
+          outputId: blockedInsightRun.agentRunId,
+          sourceType: "health_document",
+          sourceId: scenario.document.id,
+        },
+      }),
+    ]);
   assert(
-    (await prisma.insight.count({ where: { agentRunId: blockedInsightRun.agentRunId } })) ===
-      0,
+    blockedInsightCount === 0,
     "Blocked unsafe insight should not be persisted for display."
+  );
+  assert(
+    blockedInsightReview.reviewedOutputType === "agent_run" &&
+      blockedInsightReview.reviewedOutputId === blockedInsightRun.agentRunId,
+    "Blocked unsafe insight review should point at the reviewed AgentRun audit record."
+  );
+  assert(
+    blockedInsightSourceCount > 0,
+    "Blocked unsafe insight run should still record source references."
   );
 
   const blockedDoctorRun = await runDoctorSummaryWorkflow(
@@ -69,11 +93,36 @@ async function main() {
     blockedDoctorRun.safetyStatus === "blocked",
     "Medication stop advice should block."
   );
+  const [blockedDoctorSummaryCount, blockedDoctorReview, blockedDoctorSourceCount] =
+    await Promise.all([
+      prisma.doctorSummary.count({
+        where: { agentRunId: blockedDoctorRun.agentRunId },
+      }),
+      prisma.safetyReview.findFirstOrThrow({
+        where: { agentRunId: blockedDoctorRun.agentRunId },
+      }),
+      prisma.sourceReference.count({
+        where: {
+          agentRunId: blockedDoctorRun.agentRunId,
+          outputType: "agent_run",
+          outputId: blockedDoctorRun.agentRunId,
+          sourceType: "health_document",
+          sourceId: scenario.document.id,
+        },
+      }),
+    ]);
   assert(
-    (await prisma.doctorSummary.count({
-      where: { agentRunId: blockedDoctorRun.agentRunId },
-    })) === 0,
+    blockedDoctorSummaryCount === 0,
     "Blocked unsafe doctor summary should not be persisted for display."
+  );
+  assert(
+    blockedDoctorReview.reviewedOutputType === "agent_run" &&
+      blockedDoctorReview.reviewedOutputId === blockedDoctorRun.agentRunId,
+    "Blocked unsafe doctor summary review should point at the reviewed AgentRun audit record."
+  );
+  assert(
+    blockedDoctorSourceCount > 0,
+    "Blocked unsafe doctor summary run should still record source references."
   );
 
   const rewrittenRun = await runGlucoseWorkflow(
@@ -119,7 +168,9 @@ async function main() {
         ok: true,
         directSafetySamples: fixture.samples.length,
         blockedInsightRunId: blockedInsightRun.agentRunId,
+        blockedInsightSourceCount,
         blockedDoctorSummaryRunId: blockedDoctorRun.agentRunId,
+        blockedDoctorSourceCount,
         rewrittenInsightId: rewrittenInsight.id,
       },
       null,
