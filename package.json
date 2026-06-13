@@ -20,6 +20,7 @@
     "ai:validate-provider-config": "tsx packages/ai/scripts/validate-provider-config.ts",
     "ai:validate-safety-regression": "tsx packages/ai/scripts/validate-safety-regression.ts",
     "ai:validate-workflow": "tsx packages/ai/scripts/validate-workflow-run.ts",
+    "alpha:validate-auth": "tsx apps/web/scripts/validate-alpha-auth.ts",
     "alpha:blocked-outputs": "tsx packages/ai/scripts/alpha-blocked-outputs.ts",
     "alpha:healthcheck": "tsx packages/ai/scripts/alpha-healthcheck.ts",
     "alpha:validate-deletion": "tsx apps/web/scripts/validate-alpha-deletion.ts",

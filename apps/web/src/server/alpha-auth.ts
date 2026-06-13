@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { prisma } from "../../../../packages/db/client/index";
 import { AlphaRecordService } from "../../../../packages/db/services/alpha-record-service";
 
@@ -5,6 +6,9 @@ export const alphaAccessCookieName = "medora_alpha_access";
 export const alphaUserEmailCookieName = "medora_alpha_email";
 
 const demoEmail = "demo.patient@medora.local";
+const devAlphaAccessCode = "medora-alpha";
+const devSessionSecret = "medora-alpha-local-session-secret";
+const accessTokenVersion = "v1";
 
 export type AlphaUserSession = {
   user: {
@@ -24,11 +28,20 @@ export type AlphaUserSession = {
 };
 
 export function getAlphaAccessCode(): string {
-  return (
-    process.env.MEDORA_ALPHA_ACCESS_CODE ??
-    process.env.ALPHA_ACCESS_CODE ??
-    "medora-alpha"
-  );
+  const configuredCode =
+    readOptionalEnv("MEDORA_ALPHA_ACCESS_CODE") ?? readOptionalEnv("ALPHA_ACCESS_CODE");
+
+  if (configuredCode) {
+    return configuredCode;
+  }
+
+  if (isProductionEnvironment()) {
+    throw new Error(
+      "MEDORA_ALPHA_ACCESS_CODE or ALPHA_ACCESS_CODE is required in production."
+    );
+  }
+
+  return devAlphaAccessCode;
 }
 
 export function isAlphaAccessRequired(): boolean {
@@ -36,6 +49,8 @@ export function isAlphaAccessRequired(): boolean {
 }
 
 export async function getCurrentAlphaSession(): Promise<AlphaUserSession | null> {
+  assertAlphaAuthConfigured();
+
   const cookieAccess = await readCookie(alphaAccessCookieName);
   const cookieEmail = normalizeEmail(await readCookie(alphaUserEmailCookieName));
 
@@ -89,6 +104,8 @@ export async function signInAlphaUser(input: {
   name?: string;
   accessCode: string;
 }): Promise<AlphaUserSession> {
+  assertAlphaAuthConfigured();
+
   const email = normalizeEmail(input.email);
 
   if (!email) {
@@ -188,17 +205,110 @@ async function getSessionForEmail(
   };
 }
 
-function createAccessToken(email: string): string {
-  return Buffer.from(`${email}:${getAlphaAccessCode()}`, "utf8").toString("base64url");
+export function createAccessToken(email: string): string {
+  const normalizedEmail = normalizeEmail(email);
+
+  if (!normalizedEmail) {
+    throw new Error("Email is required for private alpha access.");
+  }
+
+  const payload = Buffer.from(normalizedEmail, "utf8").toString("base64url");
+  return `${accessTokenVersion}.${payload}.${signTokenPayload(payload)}`;
 }
 
-function isValidAccessToken(token: string, email: string): boolean {
-  return token === createAccessToken(email);
+export function isValidAccessToken(token: string, email: string): boolean {
+  const normalizedEmail = normalizeEmail(email);
+
+  if (!normalizedEmail) {
+    return false;
+  }
+
+  const parts = token.split(".");
+
+  if (parts.length !== 3) {
+    return false;
+  }
+
+  const [version, payload, signature] = parts;
+
+  if (version !== accessTokenVersion || !payload || !signature) {
+    return false;
+  }
+
+  let tokenEmail: string;
+  try {
+    tokenEmail = Buffer.from(payload, "base64url").toString("utf8");
+  } catch {
+    return false;
+  }
+
+  if (tokenEmail !== normalizedEmail) {
+    return false;
+  }
+
+  return hasValidSignature(`${version}.${payload}`, signature);
 }
 
 function normalizeEmail(value?: string | null): string | null {
   const normalized = value?.trim().toLowerCase();
   return normalized && normalized.includes("@") ? normalized : null;
+}
+
+function assertAlphaAuthConfigured(): void {
+  if (!isProductionEnvironment()) {
+    return;
+  }
+
+  getAlphaAccessCode();
+  getAlphaSessionSecret();
+}
+
+function getAlphaSessionSecret(): string {
+  const configuredSecret = readOptionalEnv("MEDORA_SESSION_SECRET");
+
+  if (configuredSecret) {
+    return configuredSecret;
+  }
+
+  if (isProductionEnvironment()) {
+    throw new Error("MEDORA_SESSION_SECRET is required in production.");
+  }
+
+  return devSessionSecret;
+}
+
+function readOptionalEnv(name: string): string | undefined {
+  const value = process.env[name]?.trim();
+  return value ? value : undefined;
+}
+
+function isProductionEnvironment(): boolean {
+  return process.env.NODE_ENV === "production";
+}
+
+function signTokenPayload(payload: string): string {
+  return createHmac("sha256", getAlphaSessionSecret())
+    .update(`${accessTokenVersion}.${payload}`)
+    .digest("base64url");
+}
+
+function hasValidSignature(signedValue: string, signature: string): boolean {
+  let actualSignature: Buffer;
+
+  try {
+    actualSignature = Buffer.from(signature, "base64url");
+  } catch {
+    return false;
+  }
+
+  const expectedSignature = createHmac("sha256", getAlphaSessionSecret())
+    .update(signedValue)
+    .digest();
+
+  return (
+    actualSignature.length === expectedSignature.length &&
+    timingSafeEqual(actualSignature, expectedSignature)
+  );
 }
 
 async function readCookie(name: string): Promise<string | undefined> {
