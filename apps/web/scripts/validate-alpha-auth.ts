@@ -14,6 +14,7 @@ const originalEnv = {
 try {
   validateDevelopmentDefaults();
   validateSignedTokenSecret();
+  validateMalformedAndTamperedTokens();
   validateProductionFailClosed();
 
   console.log(
@@ -23,6 +24,10 @@ try {
         checked: [
           "development default access code",
           "legacy forged token rejection",
+          "malformed token rejection",
+          "token version rejection",
+          "tampered payload rejection",
+          "tampered signature rejection",
           "email-bound signed token validation",
           "secret-bound signed token validation",
           "production access code fail-closed",
@@ -54,6 +59,38 @@ function validateDevelopmentDefaults(): void {
   assert(isValidAccessToken(token, email), "Signed token should validate for its email.");
   assert(!isValidAccessToken(token, "other@medora.local"), "Signed token should be bound to its email.");
   assert(!isValidAccessToken(legacyForgedToken, email), "Legacy forged token should be rejected.");
+}
+
+function validateMalformedAndTamperedTokens(): void {
+  resetAlphaEnv();
+  setOrDeleteEnv("NODE_ENV", "development");
+  process.env.MEDORA_SESSION_SECRET = "alpha-auth-malformed-validation-secret";
+
+  const email = "alpha@example.com";
+  const token = createAccessToken(email);
+  const parts = token.split(".");
+  assert(parts.length === 3, "Signed token should contain version, payload, and signature.");
+
+  const [version, payload, signature] = parts;
+  const otherPayload = Buffer.from("other@example.com", "utf8").toString("base64url");
+  const tamperedSignature =
+    signature.slice(0, -1) + (signature.endsWith("a") ? "b" : "a");
+
+  assert(!isValidAccessToken("", email), "Empty token should be rejected.");
+  assert(!isValidAccessToken("v1.only-two-parts", email), "Two-part token should be rejected.");
+  assert(!isValidAccessToken(`v2.${payload}.${signature}`, email), "Wrong token version should be rejected.");
+  assert(
+    !isValidAccessToken(`${version}.${otherPayload}.${signature}`, email),
+    "Payload tampering should be rejected."
+  );
+  assert(
+    !isValidAccessToken(`${version}.${payload}.${tamperedSignature}`, email),
+    "Signature tampering should be rejected."
+  );
+  assert(
+    !isValidAccessToken(`${version}.${payload}.not-base64url-signature`, email),
+    "Malformed signature should be rejected."
+  );
 }
 
 function validateSignedTokenSecret(): void {

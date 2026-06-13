@@ -5,6 +5,10 @@
   "description": "AI-native personal health record and healthcare workflow system.",
   "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": ">=22",
+    "npm": ">=10"
+  },
   "packageManager": "npm@10.9.4",
   "workspaces": [
     "apps/*",
@@ -18,6 +22,7 @@
     "ai:validate-initial-workflows": "tsx packages/ai/scripts/validate-initial-workflows.ts",
     "ai:evals": "tsx packages/ai/scripts/run-evals.ts",
     "ai:validate-provider-config": "tsx packages/ai/scripts/validate-provider-config.ts",
+    "ai:validate-schema-regression": "tsx packages/ai/scripts/validate-schema-regression.ts",
     "ai:validate-safety-regression": "tsx packages/ai/scripts/validate-safety-regression.ts",
     "ai:validate-workflow": "tsx packages/ai/scripts/validate-workflow-run.ts",
     "alpha:validate-auth": "tsx apps/web/scripts/validate-alpha-auth.ts",
@@ -34,7 +39,8 @@
     "web:validate-feedback": "tsx apps/web/scripts/validate-feedback.ts",
     "web:validate-data": "tsx apps/web/scripts/validate-ui-data.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "tsc --noEmit -p tsconfig.json"
+    "test": "npm run typecheck && npm run web:typecheck && npm run db:validate-ingestion && npm run ai:validate-provider-config && npm run ai:validate-schema-regression && npm run ai:validate-workflow && npm run ai:validate-initial-workflows && npm run ai:validate-safety-regression && npm run ai:evals && npm run alpha:validate-auth && npm run web:validate-data && npm run web:validate-e2e && npm run web:validate-feedback",
+    "test:alpha": "npm run alpha:validate-export && npm run alpha:validate-deletion && npm run alpha:validate-readiness"
   },
   "devDependencies": {
     "@types/node": "^24.9.1",

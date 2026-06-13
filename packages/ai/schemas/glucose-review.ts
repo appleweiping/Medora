@@ -6,7 +6,7 @@ export const GlucoseReviewInputSchema = z.object({
     start: z.string().min(1),
     end: z.string().min(1),
   }),
-  sourceDocumentIds: z.array(z.string().min(1)),
+  sourceDocumentIds: z.array(z.string().min(1)).min(1),
   glucoseReadings: z.array(z.record(z.unknown())).optional(),
   healthMetrics: z.array(z.record(z.unknown())).optional(),
   recentMeals: z.array(z.record(z.unknown())).optional(),
