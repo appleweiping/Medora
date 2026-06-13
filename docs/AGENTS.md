@@ -1,8 +1,8 @@
 # AGENTS.md
 
-# Health Copilot Agent Architecture
+# Medora Agent Architecture
 
-This document defines the AI agent and workflow architecture for the healthcare copilot project.
+This document defines the AI agent and workflow architecture for Medora.
 
 The product is not a chat app. The AI layer is a workflow system that turns messy health data into structured records, source-grounded insights, doctor-ready summaries, and safe follow-up tasks.
 
@@ -976,7 +976,7 @@ Context:
 Read docs/AGENTS.md and docs/STATE_MACHINES.md first.
 
 Task:
-Implement the AI workflow layer for Health Copilot.
+Implement the AI workflow layer for Medora.
 
 Requirements:
 - LLMProvider interface
@@ -1056,4 +1056,3 @@ HealthDocument
 ```
 
 If the system only produces a text response, it is a toy.
-

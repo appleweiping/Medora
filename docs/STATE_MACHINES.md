@@ -1,8 +1,8 @@
 # STATE_MACHINES.md
 
-# Health Copilot State Machines
+# Medora State Machines
 
-This document defines the explicit state machines for the healthcare copilot project.
+This document defines the explicit state machines for Medora.
 
 The product is not a toy chat app. It is an AI-native personal health record and healthcare workflow system. Every uploaded file, extracted fact, AI insight, doctor summary, and user action should move through explicit states.
 
@@ -1300,4 +1300,3 @@ No feature should be implemented without answering:
 4. Does this require user confirmation?
 5. Does this require safety review?
 6. Is the output persisted and source-grounded?
-

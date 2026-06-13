@@ -1,8 +1,8 @@
 # DEVELOPMENT_PLAN.md
 
-# Health Copilot Development Plan
+# Medora Development Plan
 
-This document defines the concrete development plan for the healthcare copilot project.
+This document defines the concrete development plan for Medora.
 
 The goal is to build an AI-native personal health record and healthcare workflow system, starting with glucose / diabetes / metabolic health.
 
@@ -23,7 +23,7 @@ Docs -> domain model -> state machines -> ingestion -> AI workflows -> safety ->
 
 # Product North Star
 
-Health Copilot turns messy health data into:
+Medora turns messy health data into:
 
 1. A longitudinal health timeline
 2. Structured health records
@@ -141,7 +141,7 @@ Create the initial monorepo and package layout.
 ## Deliverables
 
 ```text
-health-copilot/
+medora/
   apps/
     web/
   packages/
@@ -182,7 +182,7 @@ Context:
 Read docs/PROJECT_BRIEF.md, docs/STATE_MACHINES.md, docs/DEVELOPMENT_PLAN.md, and docs/AGENTS.md first.
 
 Task:
-Create the initial monorepo structure for Health Copilot.
+Create the initial monorepo structure for Medora.
 
 Rules:
 - Do not build UI yet.
@@ -1247,7 +1247,7 @@ The product is not a toy when the following are true:
 Avoid prompts like:
 
 ```text
-Build a healthcare copilot app.
+Build the Medora healthcare workflow app.
 Build an app like FreeStyle Libre.
 Build a ChatGPT for medical reports.
 Use these APKs and implement something similar.
@@ -1315,4 +1315,3 @@ Deliverables:
 Validation:
 [How to verify completion]
 ```
-

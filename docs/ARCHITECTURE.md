@@ -35,7 +35,7 @@ Safety Layer
   ↓
 Persisted Outputs
   ↓
-UI Surfaces: Inbox, Timeline, Insights, Doctor Summary
+UI Surfaces: Alpha Access, Onboarding, Inbox, Timeline, Insights, Doctor Summary, Profile, Settings
 ```
 
 Core rule:
@@ -47,19 +47,14 @@ Core rule:
 ## 3. Recommended Repository Structure
 
 ```text
-health-copilot/
+medora/
   apps/
     web/
       app/
-      components/
-      features/
-        profile/
-        health-inbox/
-        timeline/
-        insights/
-        doctor-summary/
-      lib/
-      server/
+      src/
+        components/
+        server/
+      scripts/
   packages/
     core/
       domain/
@@ -125,11 +120,16 @@ Must not:
 Initial pages:
 
 ```text
+/alpha-access
+/onboarding
+/privacy-safety
 /profile
 /inbox
 /timeline
 /insights
 /doctor-summary
+/settings
+/export
 ```
 
 ---
@@ -669,4 +669,3 @@ The architecture is acceptable when:
 - Doctor summaries are generated from stored health records.
 - Mock end-to-end flow works without a real LLM.
 - Real LLM can be added by implementing LLMProvider only.
-

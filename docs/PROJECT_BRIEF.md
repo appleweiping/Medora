@@ -2,7 +2,7 @@
 
 ## 1. One-Line Product Definition
 
-**Health Copilot is an AI-native personal health record and healthcare workflow system.**
+**Medora is an AI-native personal health record and healthcare workflow system.**
 
 It turns messy health data — reports, screenshots, notes, medication photos, glucose data, symptoms, and doctor visit records — into a longitudinal health timeline, structured health record, safe AI-generated insights, and doctor-ready summaries.
 
@@ -507,4 +507,3 @@ Every Codex task should specify:
 - safety constraints
 - deliverables
 - validation
-

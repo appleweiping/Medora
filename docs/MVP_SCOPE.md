@@ -288,6 +288,11 @@ Do not implement:
 
 ## 5. MVP Pages
 
+The original MVP center remains the five health-record workflow pages below.
+The current private-alpha implementation also includes support routes:
+`/alpha-access`, `/onboarding`, `/privacy-safety`, `/settings`, `/export`, and
+the root redirect `/`.
+
 ## 5.1 `/profile`
 
 Purpose:
@@ -367,6 +372,22 @@ Sections:
 - source documents
 - review/approve status
 - export later placeholder
+
+---
+
+## 5.6 Alpha Support Surfaces
+
+Current implementation includes:
+
+- `/alpha-access`: private-alpha access gate.
+- `/onboarding`: local-alpha orientation and safety boundary.
+- `/privacy-safety`: privacy and medical-safety notice.
+- `/settings`: alpha session, counts, JSON export, and deletion controls.
+- `/export`: current user's JSON health-record export.
+
+These surfaces support local-first private-alpha operation. They do not change
+the product scope into a production auth system, HIPAA claim, clinician portal,
+or regulated medical-device workflow.
 
 ---
 
@@ -584,4 +605,3 @@ Do not build a traditional glucose dashboard.
 Do not create medical diagnosis, medication changes, or insulin dose advice.
 All AI output must be structured, persisted, source-grounded, and safety-reviewed.
 ```
-

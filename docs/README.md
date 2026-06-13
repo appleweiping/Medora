@@ -1,12 +1,12 @@
 # Healthcare Project Docs
 
-This folder contains the project-control documents for the Health Copilot project.
+This folder contains the project-control documents for the Medora project.
 
 The goal is to prevent the project from becoming a toy chat-with-PDF app or a traditional glucose dashboard. These docs define the product direction, architecture, state machines, AI workflow layer, safety boundaries, MVP scope, data model, development plan, and reference app lessons.
 
 ## Core Project Definition
 
-**Health Copilot is an AI-native personal health record and healthcare workflow system.**
+**Medora is an AI-native personal health record and healthcare workflow system.**
 
 It turns messy health data into:
 
