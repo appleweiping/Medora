@@ -615,7 +615,7 @@ Recommended stack:
 ```text
 Next.js
 TypeScript
-PostgreSQL
+SQLite (via Prisma; Postgres-swappable later)
 Prisma
 Tailwind / shadcn UI
 Zod

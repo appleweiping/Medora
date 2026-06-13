@@ -30,7 +30,9 @@ Therefore, the data model must persist:
 
 ### Principle 1: Every health fact has provenance
 
-A health fact should usually know where it came from:
+A health fact should usually know where it came from. The names below are
+illustrative; the authoritative provenance fields live in
+`packages/db/prisma/schema.prisma` and the `SourceReference` model:
 
 ```text
 sourceDocumentId
@@ -41,7 +43,7 @@ sourceUserInputId
 
 ### Principle 2: AI-extracted facts are not automatically true
 
-AI-extracted facts need:
+AI-extracted facts need (illustrative; see the schema for exact field names):
 
 ```text
 confidence
@@ -82,6 +84,8 @@ Medication
 Allergy
 FileObject
 HealthDocument
+ParsingJob
+ExtractionJob
 HealthDocumentExtraction
 ExtractedFact
 HealthMetric

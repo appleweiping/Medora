@@ -62,8 +62,13 @@ export async function getCurrentAlphaSession(): Promise<AlphaUserSession | null>
     return null;
   }
 
+  // MEDORA_ALPHA_USER_EMAIL propagates the already-authenticated user's identity
+  // to spawned scripts (see actions.ts, which sets it from a validated cookie
+  // session) and is a local dev convenience. It must NOT bypass the cookie gate in
+  // a production request: only honor it in non-request contexts (CLI / spawned
+  // scripts, where the parent already authenticated) or outside production.
   const envEmail = normalizeEmail(process.env.MEDORA_ALPHA_USER_EMAIL);
-  if (envEmail) {
+  if (envEmail && (!isRequestContextAvailable() || !isProductionEnvironment())) {
     return getSessionForEmail(envEmail, "environment");
   }
 
