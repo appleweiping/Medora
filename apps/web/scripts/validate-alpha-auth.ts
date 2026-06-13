@@ -3,6 +3,7 @@ import {
   getAlphaAccessCode,
   isValidAccessToken,
 } from "../src/server/alpha-auth.js";
+import { alphaAccessRedirectUrl } from "../src/server/alpha-redirect.js";
 
 const originalEnv = {
   ALPHA_ACCESS_CODE: process.env.ALPHA_ACCESS_CODE,
@@ -16,6 +17,7 @@ try {
   validateSignedTokenSecret();
   validateMalformedAndTamperedTokens();
   validateProductionFailClosed();
+  validateAlphaAccessRedirectTarget();
 
   console.log(
     JSON.stringify(
@@ -32,6 +34,7 @@ try {
           "secret-bound signed token validation",
           "production access code fail-closed",
           "production session secret fail-closed",
+          "protected alpha surfaces redirect unauthenticated requests to alpha access",
         ],
       },
       null,
@@ -130,6 +133,15 @@ function validateProductionFailClosed(): void {
   process.env.MEDORA_SESSION_SECRET = "production-session-secret";
   const token = createAccessToken("alpha@example.com");
   assert(isValidAccessToken(token, "alpha@example.com"), "Configured production token should validate.");
+}
+
+function validateAlphaAccessRedirectTarget(): void {
+  const redirectUrl = alphaAccessRedirectUrl("https://medora.local/settings");
+
+  assert(
+    redirectUrl.toString() === "https://medora.local/alpha-access",
+    "Protected alpha surfaces should redirect unauthenticated requests to /alpha-access."
+  );
 }
 
 function resetAlphaEnv(): void {

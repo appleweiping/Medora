@@ -1,8 +1,16 @@
+import { alphaAccessRedirectResponse } from "../../src/server/alpha-redirect";
+import { getCurrentAlphaSession } from "../../src/server/alpha-auth";
 import { exportCurrentHealthRecord } from "../../src/server/health-record";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const session = await getCurrentAlphaSession();
+
+  if (!session) {
+    return alphaAccessRedirectResponse(request.url);
+  }
+
   try {
     const exportJson = await exportCurrentHealthRecord();
     const generatedAt = exportJson.generatedAt.replace(/[:.]/g, "-");

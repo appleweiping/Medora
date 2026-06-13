@@ -5,11 +5,13 @@ import {
   deleteCurrentUserDataAction,
   signOutAlphaAccessAction,
 } from "../../src/server/actions";
+import { requireAlphaSessionOrRedirect } from "../../src/server/alpha-redirect";
 import { getSettingsPageData } from "../../src/server/health-record";
 
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
+  await requireAlphaSessionOrRedirect();
   const data = await getSettingsPageData();
 
   return (
