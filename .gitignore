@@ -14,3 +14,7 @@ packages/db/.local-storage/
 .env
 .env.*
 !.env.example
+
+# Vercel deploy link (local only)
+.vercel/
+**/.vercel/

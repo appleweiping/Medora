@@ -8,6 +8,8 @@ doctor. Its durable value is the health record: uploaded or pasted health data
 becomes structured records, timeline events, source-grounded insights,
 safety-reviewed doctor-prep summaries, and auditable workflow history.
 
+**Project site:** https://medora-phr.vercel.app · **Source for the site:** [`web/`](web/) (static landing page). The app itself stays local-first by design and is not publicly deployed.
+
 ## Status
 
 This repository is an MVP for local/private-alpha use. It is suitable for
