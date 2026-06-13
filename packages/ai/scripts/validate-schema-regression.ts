@@ -49,6 +49,67 @@ function main() {
     "DocumentUnderstandingOutput should reject pre-confirmed AI medication facts."
   );
 
+  const validDocumentOutput = buildDocumentUnderstandingOutput();
+  assert(
+    DocumentUnderstandingOutputSchema.safeParse(validDocumentOutput).success,
+    "DocumentUnderstandingOutput should accept a valid lowercase glucose metric."
+  );
+  assert(
+    !DocumentUnderstandingOutputSchema.safeParse(
+      buildDocumentUnderstandingOutput({
+        extractedMetrics: [
+          {
+            metricType: "glucose",
+            value: Infinity,
+            unit: "mg/dL",
+            measuredAt: "2026-05-14T12:00:00.000Z",
+            confidence: 0.9,
+          },
+        ],
+      })
+    ).success,
+    "DocumentUnderstandingOutput should reject non-finite glucose values."
+  );
+  assert(
+    !DocumentUnderstandingOutputSchema.safeParse(
+      buildDocumentUnderstandingOutput({
+        extractedMetrics: [
+          {
+            metricType: "glucose",
+            value: 99999,
+            unit: "mg/dL",
+            measuredAt: "2026-05-14T12:00:00.000Z",
+            confidence: 0.9,
+          },
+        ],
+      })
+    ).success,
+    "DocumentUnderstandingOutput should reject out-of-range mg/dL glucose values."
+  );
+  assert(
+    !DocumentUnderstandingOutputSchema.safeParse(
+      buildDocumentUnderstandingOutput({
+        extractedMetrics: [
+          {
+            metricType: "Glucose",
+            value: 100,
+            unit: "mg/dL",
+            measuredAt: "2026-05-14T12:00:00.000Z",
+            confidence: 0.9,
+          },
+        ],
+      })
+    ).success,
+    "DocumentUnderstandingOutput should reject unknown or mis-cased metricType values."
+  );
+  assert(
+    !DocumentUnderstandingOutputSchema.safeParse({
+      ...validDocumentOutput,
+      hallucinatedProviderKey: true,
+    }).success,
+    "DocumentUnderstandingOutput should reject unknown top-level output keys."
+  );
+
   const doctorSummary = {
     oneLineReasonForVisit: "Review glucose records.",
     patientContext: "Adult patient preparing for a clinician visit.",
@@ -82,6 +143,9 @@ function main() {
         checked: [
           "glucose review requires source document provenance",
           "AI medication extraction cannot arrive pre-confirmed",
+          "model-produced glucose values must be finite and plausibly bounded",
+          "model-produced metric types are closed enums",
+          "structured output schemas reject unknown keys",
           "doctor summary requires safety note",
           "safety review requires non-empty output text",
         ],
@@ -96,6 +160,39 @@ function assert(condition: unknown, message: string): asserts condition {
   if (!condition) {
     throw new Error(message);
   }
+}
+
+function buildDocumentUnderstandingOutput(
+  overrides: Record<string, unknown> = {}
+): Record<string, unknown> {
+  return {
+    documentType: "glucose_log",
+    title: "Manual glucose note",
+    summary: "A point glucose reading was extracted for user review.",
+    detectedLanguage: "en",
+    extractedMetrics: [
+      {
+        metricType: "glucose",
+        value: 104,
+        unit: "mg/dL",
+        measuredAt: "2026-05-14T12:00:00.000Z",
+        confidence: 0.9,
+      },
+    ],
+    extractedMedications: [],
+    extractedSymptoms: [],
+    extractedConditions: [],
+    timelineEvents: [
+      {
+        eventType: "metric_recorded",
+        title: "Glucose reading recorded",
+        occurredAt: "2026-05-14T12:00:00.000Z",
+        confidence: 0.9,
+      },
+    ],
+    confidence: 0.9,
+    ...overrides,
+  };
 }
 
 main();

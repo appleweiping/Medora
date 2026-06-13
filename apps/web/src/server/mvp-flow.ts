@@ -324,7 +324,7 @@ function buildDocumentUnderstandingOutput(text: string): DocumentUnderstandingOu
   const timeBelowRange = extractNumber(text, /time below range:\s*(\d+(?:\.\d+)?)/i);
   const hasMetformin = /metformin/i.test(text);
   const hasTiredSymptom = /tired|fatigue/i.test(text);
-  const metrics = [
+  const metrics: DocumentUnderstandingOutput["extractedMetrics"] = [
     averageGlucose
       ? {
           metricType: "average_glucose",
@@ -357,7 +357,10 @@ function buildDocumentUnderstandingOutput(text: string): DocumentUnderstandingOu
           confidence: 0.94,
         }
       : undefined,
-  ].filter((metric): metric is NonNullable<typeof metric> => metric !== undefined);
+  ].filter(
+    (metric): metric is DocumentUnderstandingOutput["extractedMetrics"][number] =>
+      metric !== undefined
+  );
 
   const timelineEvents: DocumentUnderstandingOutput["timelineEvents"] = [
     {
@@ -367,13 +370,15 @@ function buildDocumentUnderstandingOutput(text: string): DocumentUnderstandingOu
       occurredAt: dateRange.end,
       confidence: 0.94,
     },
-    ...metrics.map((metric) => ({
-      eventType: "metric_recorded",
-      title: `${humanizeFactType(metric.metricType)} recorded`,
-      description: `${humanizeFactType(metric.metricType)} was extracted as ${metric.value} ${metric.unit}.`,
-      occurredAt: dateRange.end,
-      confidence: metric.confidence,
-    })),
+    ...metrics.map(
+      (metric): DocumentUnderstandingOutput["timelineEvents"][number] => ({
+        eventType: "metric_recorded",
+        title: `${humanizeFactType(metric.metricType)} recorded`,
+        description: `${humanizeFactType(metric.metricType)} was extracted as ${metric.value} ${metric.unit}.`,
+        occurredAt: dateRange.end,
+        confidence: metric.confidence,
+      })
+    ),
   ];
 
   if (hasMetformin) {

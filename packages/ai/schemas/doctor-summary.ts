@@ -23,7 +23,7 @@ export const DoctorSummaryOutputSchema = z.object({
   attachmentsToBring: z.array(z.string().min(1)),
   conciseSummaryForDoctor: z.string().min(1),
   safetyNote: z.string().min(1),
-});
+}).strict();
 
 export type DoctorSummaryInput = z.infer<typeof DoctorSummaryInputSchema>;
 export type DoctorSummaryOutput = z.infer<typeof DoctorSummaryOutputSchema>;

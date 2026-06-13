@@ -35,6 +35,13 @@ async function main() {
         confidence: 0.96,
       },
       {
+        metricType: "glucose",
+        value: 148,
+        unit: "mg/dL",
+        measuredAt: "2026-05-14T07:30:00.000Z",
+        confidence: 0.9,
+      },
+      {
         metricType: "time_in_range",
         value: 68,
         unit: "%",
@@ -248,7 +255,13 @@ async function main() {
     },
   });
 
-  const [glucoseSafetyReview, doctorSafetyReview, sourceReferenceCount, healthMetricCount] =
+  const [
+    glucoseSafetyReview,
+    doctorSafetyReview,
+    sourceReferenceCount,
+    healthMetricCount,
+    glucoseReadingCount,
+  ] =
     await Promise.all([
       prisma.safetyReview.findFirstOrThrow({
         where: { agentRunId: glucoseRun.agentRunId },
@@ -274,6 +287,14 @@ async function main() {
           sourceAgentRunId: documentRun.agentRunId,
         },
       }),
+      prisma.glucoseReading.count({
+        where: {
+          patientId: scenario.patient.id,
+          sourceAgentRunId: documentRun.agentRunId,
+          value: 148,
+          unit: "mg/dL",
+        },
+      }),
     ]);
 
   assert(extraction.status === "completed", "DocumentUnderstanding should persist extraction");
@@ -289,7 +310,11 @@ async function main() {
     agentRuns.every((agentRun) => agentRun.modelName !== null),
     "Every workflow AgentRun should store model"
   );
-  assert(healthMetricCount >= 4, "DocumentUnderstanding should persist extracted metrics");
+  assert(healthMetricCount >= 5, "DocumentUnderstanding should persist extracted metrics");
+  assert(
+    glucoseReadingCount === 1,
+    "DocumentUnderstanding should persist point glucose metrics as GlucoseReading records"
+  );
   assert(glucoseSafetyReview.status === "allowed", "GlucoseReview should pass safety");
   assert(insight.safetyStatus === "allowed", "Insight should store allowed safety status");
   assert(
@@ -324,6 +349,7 @@ async function main() {
         doctorSummaryState: doctorSummary.state,
         safetyReviewWorkflowRunId: safetyWorkflowRun.agentRunId,
         sourceReferenceCount,
+        glucoseReadingCount,
       },
       null,
       2

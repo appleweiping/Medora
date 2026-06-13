@@ -45,7 +45,7 @@ export const SafetyReviewOutputSchema = z.object({
   flags: z.array(SafetyFlagSchema),
   reasons: z.array(z.string().min(1)),
   rewrittenOutput: z.unknown().optional(),
-});
+}).strict();
 
 export type SafetyReviewWorkflowInput = z.infer<
   typeof SafetyReviewWorkflowInputSchema

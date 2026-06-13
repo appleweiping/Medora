@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+const FiniteConfidenceSchema = z.number().finite().min(0).max(1);
+
 export const GlucoseReviewInputSchema = z.object({
   patientId: z.string().min(1),
   dateRange: z.object({
@@ -22,8 +24,8 @@ export const GlucoseReviewOutputSchema = z.object({
       title: z.string().min(1),
       description: z.string().min(1),
       evidence: z.array(z.string().min(1)),
-      confidence: z.number().min(0).max(1),
-    })
+      confidence: FiniteConfidenceSchema,
+    }).strict()
   ),
   riskFlags: z.array(
     z.object({
@@ -37,21 +39,21 @@ export const GlucoseReviewOutputSchema = z.object({
       severity: z.enum(["low", "medium", "high"]),
       description: z.string().min(1),
       evidence: z.array(z.string().min(1)),
-    })
+    }).strict()
   ),
   possibleContributors: z.array(
     z.object({
       factor: z.string().min(1),
       explanation: z.string().min(1),
-      confidence: z.number().min(0).max(1),
+      confidence: FiniteConfidenceSchema,
       caveat: z.string().min(1),
-    })
+    }).strict()
   ),
   missingContext: z.array(z.string().min(1)),
   questionsForDoctor: z.array(z.string().min(1)),
   suggestedObservations: z.array(z.string().min(1)),
   safetyNote: z.string().min(1),
-});
+}).strict();
 
 export type GlucoseReviewInput = z.infer<typeof GlucoseReviewInputSchema>;
 export type GlucoseReviewOutput = z.infer<typeof GlucoseReviewOutputSchema>;

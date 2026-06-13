@@ -25,6 +25,6 @@ export const SourceReferenceDraftSchema = z.object({
   sourceId: z.string().min(1),
   quote: z.string().optional(),
   metadataJson: z.record(z.unknown()).optional(),
-});
+}).strict();
 
 export type SourceReferenceDraftInput = z.infer<typeof SourceReferenceDraftSchema>;
