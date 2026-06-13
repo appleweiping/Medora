@@ -1,4 +1,16 @@
-# Medora
+<div align="center">
+
+<img src="./assets/banner.png" alt="Medora — AI-native personal health record" width="100%" />
+
+# Medora · AI-native personal health record
+
+**Turn messy health information — glucose notes, CGM-style reports, labs, meds, symptoms — into a longitudinal, source-grounded, safety-reviewed health record. Local-first. The durable center is the record, not a chatbox.**
+
+[![status](https://img.shields.io/badge/status-private--alpha-b3792a)]() [![license](https://img.shields.io/badge/license-MIT-2fae6a)](./LICENSE) [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)]() [![AI output](https://img.shields.io/badge/AI%20output-safety--reviewed-0e7c66)](./docs/MEDICAL_SAFETY.md)
+
+[Project site](https://medora-phr.vercel.app) · [Architecture](./docs/ARCHITECTURE.md) · [Data model](./docs/DATA_MODEL.md) · [Medical safety](./docs/MEDICAL_SAFETY.md)
+
+</div>
 
 Medora is a local-first, private-alpha personal health record and healthcare
 workflow system. The first vertical is glucose, diabetes, and metabolic health.
@@ -8,7 +20,7 @@ doctor. Its durable value is the health record: uploaded or pasted health data
 becomes structured records, timeline events, source-grounded insights,
 safety-reviewed doctor-prep summaries, and auditable workflow history.
 
-**Project site:** https://medora-phr.vercel.app · **Source for the site:** [`web/`](web/) (static landing page). The app itself stays local-first by design and is not publicly deployed.
+The static landing page source lives in [`web/`](web/). The app itself stays local-first by design and is not publicly deployed.
 
 ## Status
 
