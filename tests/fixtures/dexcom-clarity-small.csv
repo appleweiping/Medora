@@ -1,0 +1,13 @@
+Index,Timestamp (YYYY-MM-DDThh:mm:ss),Event Type,Event Subtype,Patient Info,Device Info,Source Device ID,Glucose Value (mg/dL),Insulin Value (u),Carb Value (grams),Duration (hh:mm:ss),Glucose Rate of Change (mg/dL/min),Transmitter Time (Long Integer),Transmitter ID
+1,,FirstName,,Jane,,,,,,,,,
+2,,LastName,,Example,,,,,,,,,
+3,,DateOfBirth,,1990-01-01,,,,,,,,,
+4,,Device,,,Dexcom G6 Mobile App,Android G6,,,,,,,
+5,,Alert,High,,,,200,,,,,,
+6,2026-03-02T00:04:10,EGV,,,,Android G6,112,,,,0.3,1000,8XXXXX
+7,2026-03-02T00:09:10,EGV,,,,Android G6,115,,,,0.6,1300,8XXXXX
+8,2026-03-02T00:14:10,EGV,,,,Android G6,Low,,,,,1600,8XXXXX
+9,2026-03-02T00:19:10,EGV,,,,Android G6,High,,,,,1900,8XXXXX
+10,2026-03-02T00:20:00,Calibration,,,,Android G6,130,,,,,1950,8XXXXX
+11,2026-03-02T00:20:00,Carbs,,,,Android G6,,,45,,,1950,8XXXXX
+12,2026-03-01T23:59:10,EGV,,,,Android G6,108,,,,,700,8XXXXX
